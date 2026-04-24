@@ -2,6 +2,10 @@ import { PageHeader } from '@/components/schedule/PageHeader';
 import { SectionCard } from '@/components/schedule/SectionCard';
 import { VisitCard } from '@/components/schedule/VisitCard';
 import { UnconfirmedSection } from '@/components/schedule/UnconfirmedSection';
+import { NeedsAttentionSection } from '@/components/schedule/NeedsAttentionSection';
+import { PullableFutureSection } from '@/components/schedule/PullableFutureSection';
+import { VisitsThatNeedDocsSection } from '@/components/schedule/VisitsThatNeedDocsSection';
+import { VisitsClosedSection } from '@/components/schedule/VisitsClosedSection';
 import { DriveTimeChip } from '@/components/schedule/DriveTimeChip';
 import { RightHandPanel } from '@/components/schedule/RightHandPanel';
 import { mockDriveTime } from '@/lib/driveTime';
@@ -19,14 +23,16 @@ export default function MySchedule() {
       <div className="flex-1 overflow-auto">
         <div className="max-w-4xl mx-auto p-6">
           <PageHeader />
-          <SectionCard
-            title="Needs Your Attention"
-            subtitle={`${state.needsAttentionVisits.length} overdue · ${state.qaRejectionVisits.length} QA rejections`}
-            tint="red"
-            icon={<AlertTriangle className="w-5 h-5" />}
-          >
-            <div className="text-sm text-gray-600">Items will render here in the next task.</div>
-          </SectionCard>
+          {(state.needsAttentionVisits.length > 0 || state.qaRejectionVisits.length > 0) && (
+            <SectionCard
+              title="Needs Your Attention"
+              subtitle={`${state.needsAttentionVisits.length} overdue · ${state.qaRejectionVisits.length} QA rejections`}
+              tint="red"
+              icon={<AlertTriangle className="w-5 h-5" />}
+            >
+              <NeedsAttentionSection />
+            </SectionCard>
+          )}
 
           {state.unconfirmedVisits.length > 0 && (
             <SectionCard
@@ -56,32 +62,38 @@ export default function MySchedule() {
             ))}
           </SectionCard>
 
-          <SectionCard
-            title="Pullable Future Appointments"
-            count={state.pullableFutureVisits.length}
-            tint="blue"
-            icon={<Calendar className="w-5 h-5" />}
-          >
-            <div className="text-sm text-gray-600">{state.pullableFutureVisits.length} potential visits.</div>
-          </SectionCard>
+          {state.pullableFutureVisits.length > 0 && (
+            <SectionCard
+              title="Pullable Future Appointments"
+              count={state.pullableFutureVisits.length}
+              tint="blue"
+              icon={<Calendar className="w-5 h-5" />}
+            >
+              <PullableFutureSection />
+            </SectionCard>
+          )}
 
-          <SectionCard
-            title="Visits That Need Documentation"
-            count={needsDocs.length}
-            tint="yellow"
-            icon={<FileText className="w-5 h-5" />}
-          >
-            <div className="text-sm text-gray-600">{needsDocs.length} visits awaiting documentation.</div>
-          </SectionCard>
+          {needsDocs.length > 0 && (
+            <SectionCard
+              title="Visits That Need Documentation"
+              count={needsDocs.length}
+              tint="yellow"
+              icon={<FileText className="w-5 h-5" />}
+            >
+              <VisitsThatNeedDocsSection />
+            </SectionCard>
+          )}
 
-          <SectionCard
-            title="Visits Closed"
-            count={closed.length}
-            tint="green"
-            icon={<CheckSquare className="w-5 h-5" />}
-          >
-            <div className="text-sm text-gray-600">{closed.length} visits closed.</div>
-          </SectionCard>
+          {closed.length > 0 && (
+            <SectionCard
+              title="Visits Closed"
+              count={closed.length}
+              tint="green"
+              icon={<CheckSquare className="w-5 h-5" />}
+            >
+              <VisitsClosedSection />
+            </SectionCard>
+          )}
         </div>
       </div>
       <RightHandPanel />
