@@ -1,6 +1,7 @@
 import { useSchedule } from '@/state/scheduleStore';
 import type { Visit } from '@/data/types';
 import { Navigation, Phone, Car, Mic } from 'lucide-react';
+import { phoneHref, addressHref } from '@/lib/contactHref';
 
 function NextUp({ next, current }: { next?: Visit; current?: Visit }) {
   if (!next) return <div className="text-sm text-gray-500">No upcoming visits.</div>;
@@ -19,8 +20,12 @@ function NextUp({ next, current }: { next?: Visit; current?: Visit }) {
         <p className="text-xs text-amber-600 mt-0.5">18 min drive · light traffic</p>
       </div>
       <div className="mt-3 text-sm text-gray-700">
-        <p>{next.patient.address}</p>
-        <p className="text-blue-600 mt-0.5">{next.patient.phone}</p>
+        <a href={addressHref(next.patient.address)} target="_blank" rel="noopener noreferrer" className="block hover:text-blue-600 hover:underline">
+          {next.patient.address}
+        </a>
+        <a href={phoneHref(next.patient.phone)} className="block text-blue-600 hover:underline mt-0.5">
+          {next.patient.phone}
+        </a>
       </div>
       <div className="mt-3 bg-gray-50 border border-gray-200 rounded-lg p-3 text-xs text-gray-700 space-y-1">
         <p><span className="text-gray-500">Diagnosis:</span> {next.patient.primaryDiagnosis}</p>

@@ -4,6 +4,7 @@ import { useSchedule } from '@/state/scheduleStore';
 import { ReasonModal } from '@/components/modals/ReasonModal';
 import { DECLINE_RESCHEDULE_REASONS } from '@/data/declineReasons';
 import { MapPin, Phone } from 'lucide-react';
+import { phoneHref, addressHref } from '@/lib/contactHref';
 
 function UnconfirmedCard({ visit }: { visit: Visit }) {
   const { dispatch } = useSchedule();
@@ -15,8 +16,12 @@ function UnconfirmedCard({ visit }: { visit: Visit }) {
       <div className="bg-white border border-gray-200 rounded-xl p-4 shadow-sm">
         <h3 className="text-base font-semibold text-gray-900">{visit.patient.name}</h3>
         <div className="text-xs text-gray-600 space-y-1 mt-1">
-          <div className="flex items-center gap-1.5"><MapPin className="w-3 h-3" /> {visit.patient.address}</div>
-          <div className="flex items-center gap-1.5"><Phone className="w-3 h-3" /> {visit.patient.phone}</div>
+          <a href={addressHref(visit.patient.address)} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 hover:text-blue-600 hover:underline">
+            <MapPin className="w-3 h-3" /> {visit.patient.address}
+          </a>
+          <a href={phoneHref(visit.patient.phone)} className="flex items-center gap-1.5 hover:text-blue-600 hover:underline">
+            <Phone className="w-3 h-3" /> {visit.patient.phone}
+          </a>
         </div>
         <div className="flex items-center gap-2 mt-2">
           <span className="bg-gray-100 text-gray-700 text-xs font-medium px-2 py-0.5 rounded">{visit.serviceCode}</span>

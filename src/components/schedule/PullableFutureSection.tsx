@@ -1,5 +1,6 @@
 import { useSchedule } from '@/state/scheduleStore';
 import { MapPin, Phone } from 'lucide-react';
+import { phoneHref, addressHref } from '@/lib/contactHref';
 
 export function PullableFutureSection() {
   const { state, dispatch } = useSchedule();
@@ -12,8 +13,12 @@ export function PullableFutureSection() {
               <h4 className="text-sm font-semibold text-gray-900">{v.patient.name}</h4>
               <p className="text-xs text-gray-500 mt-0.5">Scheduled: {v.isPullableFromDate}</p>
               <div className="text-xs text-gray-600 mt-1 space-y-0.5">
-                <div className="flex items-center gap-1.5"><MapPin className="w-3 h-3" /> {v.patient.address}</div>
-                <div className="flex items-center gap-1.5"><Phone className="w-3 h-3" /> {v.patient.phone}</div>
+                <a href={addressHref(v.patient.address)} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 hover:text-blue-600 hover:underline">
+                  <MapPin className="w-3 h-3" /> {v.patient.address}
+                </a>
+                <a href={phoneHref(v.patient.phone)} className="flex items-center gap-1.5 hover:text-blue-600 hover:underline">
+                  <Phone className="w-3 h-3" /> {v.patient.phone}
+                </a>
               </div>
               <div className="flex items-center gap-2 mt-1.5">
                 <span className="bg-gray-100 text-gray-700 text-xs font-medium px-2 py-0.5 rounded">{v.serviceCode}</span>

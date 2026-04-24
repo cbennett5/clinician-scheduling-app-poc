@@ -1,5 +1,6 @@
 import type { Patient } from '@/data/types';
 import { FileText, Phone, AlertCircle } from 'lucide-react';
+import { phoneHref } from '@/lib/contactHref';
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -66,7 +67,7 @@ export function PatientDetailsPanel({ patient }: { patient: Patient }) {
         <Field label="Primary physician">{patient.primaryPhysician ?? '—'}</Field>
         <Field label="Physician phone">
           {patient.physicianPhone ? (
-            <a href={`tel:${patient.physicianPhone}`} className="text-blue-600 hover:underline inline-flex items-center gap-1">
+            <a href={phoneHref(patient.physicianPhone)} className="text-blue-600 hover:underline inline-flex items-center gap-1">
               <Phone className="w-3 h-3" /> {patient.physicianPhone}
             </a>
           ) : '—'}
@@ -76,7 +77,10 @@ export function PatientDetailsPanel({ patient }: { patient: Patient }) {
       {/* Emergency contact */}
       {patient.emergencyContact && (
         <Field label="Emergency contact">
-          {patient.emergencyContact.name} ({patient.emergencyContact.relationship}) — {patient.emergencyContact.phone}
+          {patient.emergencyContact.name} ({patient.emergencyContact.relationship}) —{' '}
+          <a href={phoneHref(patient.emergencyContact.phone)} className="text-blue-600 hover:underline">
+            {patient.emergencyContact.phone}
+          </a>
         </Field>
       )}
 

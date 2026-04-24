@@ -11,6 +11,7 @@ import { RequiredActions } from './RequiredActions';
 import { EditableDuration } from './EditableDuration';
 import { PatientDetailsPanel } from './PatientDetailsPanel';
 import { VisitNotes } from './VisitNotes';
+import { phoneHref, addressHref } from '@/lib/contactHref';
 import { MapPin, Phone, MoreVertical, ChevronUp, ChevronDown } from 'lucide-react';
 import { useSchedule } from '@/state/scheduleStore';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
@@ -92,8 +93,12 @@ export function VisitCard({ visit }: { visit: Visit }) {
             </div>
           </div>
           <div className="text-xs text-gray-600 space-y-1">
-            <div className="flex items-center gap-1.5"><MapPin className="w-3 h-3" /> {visit.patient.address}</div>
-            <div className="flex items-center gap-1.5"><Phone className="w-3 h-3" /> {visit.patient.phone}</div>
+            <a href={addressHref(visit.patient.address)} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 hover:text-blue-600 hover:underline">
+              <MapPin className="w-3 h-3" /> {visit.patient.address}
+            </a>
+            <a href={phoneHref(visit.patient.phone)} className="flex items-center gap-1.5 hover:text-blue-600 hover:underline">
+              <Phone className="w-3 h-3" /> {visit.patient.phone}
+            </a>
           </div>
           <div className="flex items-center gap-2 mt-2">
             <span className="bg-gray-100 text-gray-700 text-xs font-medium px-2 py-0.5 rounded">{visit.serviceCode}</span>
