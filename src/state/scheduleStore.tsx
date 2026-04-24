@@ -3,6 +3,40 @@ import type { ReactNode, Dispatch } from 'react';
 import type { Visit, LifecycleState, ConfirmationMethod } from '@/data/types';
 import { visitsByDate, DEFAULT_DATE, unconfirmedVisits, pullableFutureVisits, needsAttentionVisits, qaRejectionVisits } from '@/data/mockData';
 
+// ---------------------------------------------------------------------------
+// Schedule Exceptions
+// ---------------------------------------------------------------------------
+
+export type ScheduleExceptionType = 'stop' | 'pto' | 'sick' | 'training' | 'modified_hours' | 'other';
+
+export interface ScheduleException {
+  id: string;
+  type: ScheduleExceptionType;
+  startDate: string;       // ISO date
+  endDate?: string;        // for ranges
+  fullDay?: boolean;
+  startTime?: string;      // "HH:MM"
+  endTime?: string;
+  description?: string;    // for stop/other
+  address?: string;        // for stop
+  durationMinutes?: number; // for stop
+  productivityTargetOverride?: number; // for modified hours
+  notes?: string;
+}
+
+// ---------------------------------------------------------------------------
+// Visit Restrictions
+// ---------------------------------------------------------------------------
+
+export interface VisitRestriction {
+  id: string;
+  visitType: string;         // e.g. "SOC", "OASIS", "All visit types", or a service code "SN11"
+  scope: 'daily' | 'weekly';
+  maxCount: number;
+  active: boolean;
+  notes?: string;
+}
+
 export interface ClinicianDay {
   startTime?: string; // ISO with time, in local clock — e.g. "2026-04-21T08:14"
   endTime?: string;
@@ -37,6 +71,8 @@ export interface ScheduleState {
   branchId?: string;
   podId?: string;
   onboardingComplete: boolean;
+  scheduleExceptions: ScheduleException[];
+  visitRestrictions: VisitRestriction[];
 }
 
 const defaultWeekdaySchedule = (enabled: boolean): DaySchedule => ({
@@ -69,6 +105,12 @@ export const initialState: ScheduleState = {
   employmentType: 'full_time',
   weeklySchedule: defaultWeeklySchedule,
   onboardingComplete: false,
+  scheduleExceptions: [],
+  visitRestrictions: [
+    { id: 'vr1', visitType: 'SOC', scope: 'daily', maxCount: 2, active: true },
+    { id: 'vr2', visitType: 'OASIS', scope: 'weekly', maxCount: 5, active: true },
+    { id: 'vr3', visitType: 'All visit types', scope: 'daily', maxCount: 8, active: false },
+  ],
 };
 
 const recomputeToday = (state: ScheduleState): ScheduleState => ({
@@ -116,7 +158,11 @@ export type ScheduleAction =
   | { type: 'SET_EMPLOYMENT_TYPE'; employmentType: EmploymentType }
   | { type: 'SET_SERVICE_AREA'; branchId: string; podId: string }
   | { type: 'COMPLETE_ONBOARDING' }
-  | { type: 'RESET_ONBOARDING' };
+  | { type: 'RESET_ONBOARDING' }
+  | { type: 'ADD_SCHEDULE_EXCEPTION'; exception: ScheduleException }
+  | { type: 'ADD_VISIT_RESTRICTION'; restriction: VisitRestriction }
+  | { type: 'UPDATE_VISIT_RESTRICTION'; restriction: VisitRestriction }
+  | { type: 'DELETE_VISIT_RESTRICTION'; id: string };
 
 const FORWARD: Record<LifecycleState, LifecycleState | null> = {
   unscheduled: 'scheduled',
@@ -310,6 +356,19 @@ export const scheduleReducer = (state: ScheduleState, action: ScheduleAction): S
         const endTime = `${datePart}T${String(Math.floor(endMinutes / 60)).padStart(2, '0')}:${String(endMinutes % 60).padStart(2, '0')}`;
         return { ...v, durationMinutes: action.durationMinutes, endTime };
       });
+    case 'ADD_SCHEDULE_EXCEPTION':
+      return { ...state, scheduleExceptions: [...state.scheduleExceptions, action.exception] };
+    case 'ADD_VISIT_RESTRICTION':
+      return { ...state, visitRestrictions: [...state.visitRestrictions, action.restriction] };
+    case 'UPDATE_VISIT_RESTRICTION':
+      return {
+        ...state,
+        visitRestrictions: state.visitRestrictions.map(r =>
+          r.id === action.restriction.id ? action.restriction : r
+        ),
+      };
+    case 'DELETE_VISIT_RESTRICTION':
+      return { ...state, visitRestrictions: state.visitRestrictions.filter(r => r.id !== action.id) };
     default:
       return state;
   }

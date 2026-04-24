@@ -1,6 +1,9 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useSchedule } from '@/state/scheduleStore';
+import type { ScheduleExceptionType } from '@/state/scheduleStore';
 import WeeklyScheduleEditor from '@/components/profile/WeeklyScheduleEditor';
+import { AddToScheduleDialog } from '@/components/modals/AddToScheduleDialog';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -49,15 +52,25 @@ function SummaryCard({
 // Exception pill
 // ---------------------------------------------------------------------------
 
-type ExceptionType = 'PTO' | 'Modified Hours';
-
-function ExceptionPill({ type }: { type: ExceptionType }) {
-  const styles: Record<ExceptionType, string> = {
-    PTO: 'bg-blue-100 text-blue-700',
-    'Modified Hours': 'bg-purple-100 text-purple-700',
+function ExceptionPill({ type }: { type: ScheduleExceptionType }) {
+  const styles: Record<ScheduleExceptionType, string> = {
+    pto: 'bg-blue-100 text-blue-700',
+    sick: 'bg-red-100 text-red-700',
+    training: 'bg-green-100 text-green-700',
+    modified_hours: 'bg-purple-100 text-purple-700',
+    stop: 'bg-yellow-100 text-yellow-700',
+    other: 'bg-gray-100 text-gray-700',
+  };
+  const labels: Record<ScheduleExceptionType, string> = {
+    pto: 'PTO',
+    sick: 'Sick',
+    training: 'Training',
+    modified_hours: 'Modified Hours',
+    stop: 'Stop',
+    other: 'Other',
   };
   return (
-    <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${styles[type]}`}>{type}</span>
+    <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${styles[type]}`}>{labels[type]}</span>
   );
 }
 
@@ -68,6 +81,7 @@ function ExceptionPill({ type }: { type: ExceptionType }) {
 export default function ProfileWeeklySchedule() {
   const { state } = useSchedule();
   const { weeklySchedule } = state;
+  const [addExceptionOpen, setAddExceptionOpen] = useState(false);
 
   // Compute summary stats from weeklySchedule
   const enabledDays = Object.values(weeklySchedule).filter(d => d.enabled);
@@ -81,20 +95,13 @@ export default function ProfileWeeklySchedule() {
 
   const currentWeekLabel = 'Week of Apr 20 – Apr 26';
 
-  const hardcodedExceptions = [
-    {
-      type: 'PTO' as ExceptionType,
-      dates: 'Apr 27 – 29',
-      time: null,
-      notes: 'Family trip',
-    },
-    {
-      type: 'Modified Hours' as ExceptionType,
-      dates: 'May 5',
-      time: '08:00 – 12:00',
-      notes: 'Afternoon training',
-    },
+  const fallbackExceptions: Array<{ type: ScheduleExceptionType; dates: string; time: string | null; notes: string }> = [
+    { type: 'pto', dates: 'Apr 27 – 29', time: null, notes: 'Family trip' },
+    { type: 'modified_hours', dates: 'May 5', time: '08:00 – 12:00', notes: 'Afternoon training' },
   ];
+
+  const stateExceptions = state.scheduleExceptions;
+  const hasStateExceptions = stateExceptions.length > 0;
 
   return (
     <div className="max-w-5xl mx-auto p-6">
@@ -171,36 +178,61 @@ export default function ProfileWeeklySchedule() {
       <div className="bg-white border border-gray-200 rounded-2xl mt-5 p-5">
         <h2 className="text-sm font-semibold text-gray-900 mb-3">Exceptions for this week</h2>
         <div className="space-y-2">
-          {hardcodedExceptions.map((ex, i) => (
-            <div
-              key={i}
-              className="flex items-center gap-3 border border-gray-100 rounded-xl px-4 py-3 text-sm"
-            >
-              <ExceptionPill type={ex.type} />
-              <span className="text-gray-700 font-medium">{ex.dates}</span>
-              {ex.time && (
-                <span className="text-gray-500 text-xs">· {ex.time}</span>
-              )}
-              <span className="text-gray-400 text-xs">· {ex.notes}</span>
-              <div className="ml-auto flex items-center gap-3">
-                <button className="text-xs text-blue-500 hover:underline">Edit</button>
-                <button className="text-xs text-red-400 hover:underline">Delete</button>
-              </div>
-            </div>
-          ))}
+          {hasStateExceptions
+            ? stateExceptions.map(ex => (
+                <div
+                  key={ex.id}
+                  className="flex items-center gap-3 border border-gray-100 rounded-xl px-4 py-3 text-sm"
+                >
+                  <ExceptionPill type={ex.type} />
+                  <span className="text-gray-700 font-medium">
+                    {ex.endDate && ex.endDate !== ex.startDate
+                      ? `${ex.startDate} – ${ex.endDate}`
+                      : ex.startDate}
+                  </span>
+                  {ex.startTime && ex.endTime && (
+                    <span className="text-gray-500 text-xs">· {ex.startTime} – {ex.endTime}</span>
+                  )}
+                  {ex.description && (
+                    <span className="text-gray-500 text-xs truncate max-w-[160px]">· {ex.description}</span>
+                  )}
+                  {ex.notes && (
+                    <span className="text-gray-400 text-xs truncate max-w-[120px]">· {ex.notes}</span>
+                  )}
+                  <div className="ml-auto flex items-center gap-3">
+                    <button className="text-xs text-blue-500 hover:underline">Edit</button>
+                    <button className="text-xs text-red-400 hover:underline">Delete</button>
+                  </div>
+                </div>
+              ))
+            : fallbackExceptions.map((ex, i) => (
+                <div
+                  key={i}
+                  className="flex items-center gap-3 border border-gray-100 rounded-xl px-4 py-3 text-sm"
+                >
+                  <ExceptionPill type={ex.type} />
+                  <span className="text-gray-700 font-medium">{ex.dates}</span>
+                  {ex.time && (
+                    <span className="text-gray-500 text-xs">· {ex.time}</span>
+                  )}
+                  <span className="text-gray-400 text-xs">· {ex.notes}</span>
+                  <div className="ml-auto flex items-center gap-3">
+                    <button className="text-xs text-blue-500 hover:underline">Edit</button>
+                    <button className="text-xs text-red-400 hover:underline">Delete</button>
+                  </div>
+                </div>
+              ))}
         </div>
 
         <button
           className="mt-4 text-sm text-blue-600 hover:text-blue-700 font-medium border border-blue-200 rounded-lg px-4 py-2 hover:bg-blue-50"
-          onClick={() =>
-            alert(
-              'Opens the unified Add to Schedule dialog (PRD §6.6) — not yet built',
-            )
-          }
+          onClick={() => setAddExceptionOpen(true)}
         >
           + Add Exception
         </button>
       </div>
+
+      <AddToScheduleDialog open={addExceptionOpen} onOpenChange={setAddExceptionOpen} />
     </div>
   );
 }
