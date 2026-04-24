@@ -3,6 +3,7 @@ import type { Visit } from '@/data/types';
 import { StatusPill } from './StatusPill';
 import { LifecycleActionButton } from './LifecycleActionButton';
 import { ConfirmWithPatientModal } from '@/components/modals/ConfirmWithPatientModal';
+import { TimeAssignmentModal } from '@/components/modals/TimeAssignmentModal';
 import { RequiredActions } from './RequiredActions';
 import { MapPin, Phone, MoreVertical, ChevronUp, ChevronDown } from 'lucide-react';
 import { useSchedule } from '@/state/scheduleStore';
@@ -10,6 +11,7 @@ import { useSchedule } from '@/state/scheduleStore';
 export function VisitCard({ visit }: { visit: Visit }) {
   const { dispatch } = useSchedule();
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [timeOpen, setTimeOpen] = useState(false);
   const time = visit.startTime ? new Date(visit.startTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false }) : '—';
 
   const handleAction = () => {
@@ -25,7 +27,11 @@ export function VisitCard({ visit }: { visit: Visit }) {
   return (
     <div className="bg-white border border-gray-200 rounded-xl p-4 shadow-sm">
       <div className="flex items-start gap-3">
-        <div className="w-12 text-sm font-medium text-gray-900 tabular-nums">{time}</div>
+        <div className="w-16 text-sm font-medium text-gray-900 tabular-nums">
+          {visit.state === 'unscheduled' ? (
+            <button onClick={() => setTimeOpen(true)} className="text-blue-600 hover:underline text-xs">Set time</button>
+          ) : time}
+        </div>
         <div className="flex-1 min-w-0">
           <div className="flex items-center justify-between gap-2 mb-1">
             <h3 className="text-base font-semibold text-gray-900 truncate">{visit.patient.name}</h3>
@@ -60,6 +66,7 @@ export function VisitCard({ visit }: { visit: Visit }) {
         </div>
       </div>
       <ConfirmWithPatientModal open={confirmOpen} onOpenChange={setConfirmOpen} visitId={visit.id} />
+      <TimeAssignmentModal open={timeOpen} onOpenChange={setTimeOpen} visit={visit} />
     </div>
   );
 }
