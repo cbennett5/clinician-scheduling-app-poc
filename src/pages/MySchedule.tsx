@@ -14,9 +14,11 @@ import { mockDriveTime } from '@/lib/driveTime';
 import { DayTotalsCard } from '@/components/schedule/DayTotalsCard';
 import { AlertTriangle, Clock, CheckCircle, ArrowLeftToLine, FileText, CheckSquare } from 'lucide-react';
 import { useSchedule } from '@/state/scheduleStore';
+import { useIsMobile } from '@/viewport/ViewportContext';
 
 export default function MySchedule() {
   const { state } = useSchedule();
+  const isMobile = useIsMobile();
   const confirmed = state.todayVisits;
   const closed = confirmed.filter(v => v.state === 'completed');
   const needsDocs = confirmed.filter(v => v.state === 'completed_no_docs');
@@ -103,7 +105,7 @@ export default function MySchedule() {
           <DayTotalsCard />
         </div>
       </div>
-      <RightHandPanel />
+      {!isMobile && <RightHandPanel />}
     </div>
   );
 }
