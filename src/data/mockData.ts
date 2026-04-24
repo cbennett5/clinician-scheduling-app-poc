@@ -1,0 +1,194 @@
+import { Visit, Patient, BuddyCode } from './types';
+
+const buddy = (code: string, name: string, description: string): BuddyCode => ({
+  code, name, description, attested: false,
+});
+
+const buddyAttested = (code: string, name: string, description: string, when: string): BuddyCode => ({
+  code, name, description, attested: true, attestedAt: when,
+});
+
+const TODAY = '2026-04-21';
+
+const p = (id: string, name: string, address: string, phone: string, extra: Partial<Patient> = {}): Patient => ({
+  id, name, address, phone,
+  dob: '1948-06-12',
+  primaryDiagnosis: 'CHF',
+  insurance: 'Medicare A/B',
+  allergies: ['Penicillin'],
+  fallRisk: 'moderate',
+  lastVisit: '2 days ago',
+  ...extra,
+});
+
+export const todayVisits: Visit[] = [
+  {
+    id: 'v1',
+    patient: p('pt1', 'Margaret Chen', '2145 N 9th St, Midlothian, TX 76065', '(469) 555-0142'),
+    serviceCode: 'SN11', durationMinutes: 45,
+    startTime: `${TODAY}T08:30`, endTime: `${TODAY}T09:15`,
+    state: 'scheduled',
+    buddyCodes: [
+      buddy('SN-CATH', 'Indwelling catheter change', 'Catheter change due'),
+      buddy('SN-LAB', 'Lab draw', 'Lab draw due'),
+      buddy('SN-WNDPICS', 'Wound pictures', 'Wound pictures due'),
+    ],
+  },
+  {
+    id: 'v2',
+    patient: p('pt2', 'Robert Alvarez', '3302 Mockingbird Ln, Midlothian, TX 76065', '(469) 555-0188'),
+    serviceCode: 'SN11', durationMinutes: 30,
+    startTime: `${TODAY}T09:45`, endTime: `${TODAY}T10:15`,
+    state: 'scheduled',
+    buddyCodes: [buddy('SN-NOMNC', 'NOMNC reminder', 'SN reminder to give NOMNC')],
+  },
+  {
+    id: 'v3',
+    patient: p('pt3', 'Gloria Tanaka', '1580 Walnut Grove Rd, Midlothian, TX 76065', '(972) 555-0231'),
+    serviceCode: 'SN11', durationMinutes: 45,
+    startTime: `${TODAY}T10:45`, endTime: `${TODAY}T11:30`,
+    state: 'scheduled',
+    buddyCodes: [
+      buddy('SN-CATH', 'Indwelling catheter change', 'Catheter change due'),
+      buddy('SN-LAB', 'Lab draw', 'Lab draw due'),
+      buddy('SNWNDMESPC', 'Wound measurements & pictures', 'Both due together'),
+      buddy('SN-WEIGHT', 'Weight/measurements', 'Vitals capture'),
+      buddy('SN-NOMNC', 'NOMNC reminder', 'Give NOMNC'),
+    ],
+  },
+  {
+    id: 'v4',
+    patient: p('pt4', 'Theodore Nguyen', '4421 McAlpin Rd, Midlothian, TX 76065', '(972) 555-0419'),
+    serviceCode: 'SN11', durationMinutes: 30,
+    startTime: `${TODAY}T12:00`, endTime: `${TODAY}T12:30`,
+    state: 'scheduled',
+    buddyCodes: [],
+  },
+  {
+    id: 'v5',
+    patient: p('pt5', 'Emily Wang', '706 S 14th St, Midlothian, TX 76065', '(469) 555-0367'),
+    serviceCode: 'SN11', durationMinutes: 45,
+    startTime: `${TODAY}T13:15`, endTime: `${TODAY}T14:00`,
+    state: 'scheduled',
+    buddyCodes: [
+      buddyAttested('SN-INJECT', 'Injection', 'Injection due', `${TODAY}T08:00`),
+      buddyAttested('SN-WEIGHT', 'Weight/measurements', 'Vitals', `${TODAY}T08:01`),
+      buddy('SN-WNDPICS', 'Wound pictures', 'Wound pictures due'),
+    ],
+  },
+  {
+    id: 'v6',
+    patient: p('pt6', 'Henry Blackwood', '2890 FM 663, Midlothian, TX 76065', '(972) 555-0503'),
+    serviceCode: 'SN11', durationMinutes: 45,
+    startTime: `${TODAY}T14:30`, endTime: `${TODAY}T15:15`,
+    state: 'completed_no_docs',
+    buddyCodes: [
+      buddy('SN-INJECT', 'Injection', 'Injection due'),
+      buddy('SN-PROC', 'Procedure', 'Procedure due'),
+    ],
+    documentationProgress: 0,
+  },
+  {
+    id: 'v7',
+    patient: p('pt7', 'Dolores Whitaker', '1204 Ashford Ln, Midlothian, TX 76065', '(469) 555-0615'),
+    serviceCode: 'SN11', durationMinutes: 30,
+    startTime: `${TODAY}T15:45`, endTime: `${TODAY}T16:15`,
+    state: 'completed',
+    buddyCodes: [
+      buddyAttested('SN-WNDMEAS', 'Wound measurements', 'Wound measurements done', `${TODAY}T16:00`),
+      buddyAttested('SN-WEIGHT', 'Weight', 'Weight captured', `${TODAY}T16:05`),
+    ],
+  },
+  {
+    id: 'v8',
+    patient: p('pt8', 'Frank Ramirez', '3755 Silken Crossing, Midlothian, TX 76065', '(972) 555-0724'),
+    serviceCode: 'SN11', durationMinutes: 30,
+    startTime: `${TODAY}T16:45`, endTime: `${TODAY}T17:15`,
+    state: 'scheduled',
+    buddyCodes: [buddy('SN-LAB', 'Lab draw', 'Lab draw due')],
+  },
+];
+
+export const unconfirmedVisits: Visit[] = [
+  {
+    id: 'u1',
+    patient: p('ptu1', 'Robert Chen', '234 Valley Street, Midlothian, TX 76065', '(469) 555-0801'),
+    serviceCode: 'SN11', durationMinutes: 45,
+    state: 'scheduled',
+    isUnconfirmed: true,
+    buddyCodes: [],
+  },
+];
+
+export const pullableFutureVisits: Visit[] = [
+  {
+    id: 'pf1',
+    patient: p('ptp1', 'Thomas Anderson', '890 Bay Street, Midlothian, TX 76065', '(469) 555-0902'),
+    serviceCode: 'PT30', durationMinutes: 30,
+    state: 'scheduled',
+    isPullableFromDate: '2026-04-10',
+    buddyCodes: [],
+  },
+  {
+    id: 'pf2',
+    patient: p('ptp2', 'Jennifer Lee', '123 Ocean Ave, Midlothian, TX 76065', '(469) 555-0915'),
+    serviceCode: 'SN11', durationMinutes: 45,
+    state: 'scheduled',
+    isPullableFromDate: '2026-04-11',
+    buddyCodes: [],
+  },
+];
+
+export const needsAttentionVisits: Visit[] = [
+  {
+    id: 'na1',
+    patient: p('pna1', 'Margaret Lopez', '12 Elm St, Midlothian, TX', '(469) 555-1001'),
+    serviceCode: 'SN11', durationMinutes: 45,
+    startTime: '2026-04-19T14:30',
+    state: 'completed_no_docs',
+    buddyCodes: [],
+    overdueDays: 2,
+    documentationProgress: 60,
+  },
+  {
+    id: 'na2',
+    patient: p('pna2', 'William Harris', '88 Oak Ave, Midlothian, TX', '(469) 555-1010'),
+    serviceCode: 'PT30', durationMinutes: 30,
+    startTime: '2026-04-20T10:15',
+    state: 'completed_no_docs',
+    buddyCodes: [],
+    overdueDays: 1,
+    documentationProgress: 0,
+  },
+];
+
+export const qaRejectionVisits: Visit[] = [
+  {
+    id: 'qa1',
+    patient: p('pqa1', 'Dorothy Anderson', '55 Oak St, Midlothian, TX', '(469) 555-1100'),
+    serviceCode: 'SN-OASIS-SOC', durationMinutes: 60,
+    startTime: '2026-04-16T09:00',
+    state: 'completed_no_docs',
+    buddyCodes: [],
+    qaRejection: {
+      reviewer: 'Chelsea Rodriguez',
+      reason: 'M1830 bathing score inconsistent with narrative description.',
+      rejectedAt: '2026-04-21T10:00',
+      visitType: 'OASIS Start of Care',
+    },
+  },
+  {
+    id: 'qa2',
+    patient: p('pqa2', 'Robert Kim', '101 Pine Rd, Midlothian, TX', '(469) 555-1115'),
+    serviceCode: 'SN-OASIS-RECERT', durationMinutes: 60,
+    startTime: '2026-04-15T13:00',
+    state: 'completed_no_docs',
+    buddyCodes: [],
+    qaRejection: {
+      reviewer: 'Trevor Nguyen',
+      reason: 'M2020 medication management rating needs supporting documentation.',
+      rejectedAt: '2026-04-20T16:00',
+      visitType: 'OASIS Recert',
+    },
+  },
+];
