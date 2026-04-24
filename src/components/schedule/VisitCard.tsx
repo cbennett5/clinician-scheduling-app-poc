@@ -2,7 +2,6 @@ import { useState } from 'react';
 import type { Visit } from '@/data/types';
 import { StatusPill } from './StatusPill';
 import { LifecycleActionButton } from './LifecycleActionButton';
-import { ConfirmWithPatientModal } from '@/components/modals/ConfirmWithPatientModal';
 import { TimeAssignmentModal } from '@/components/modals/TimeAssignmentModal';
 import { MileageModal } from '@/components/modals/MileageModal';
 import { MarkMissedModal } from '@/components/modals/MarkMissedModal';
@@ -18,7 +17,6 @@ import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuIte
 
 export function VisitCard({ visit }: { visit: Visit }) {
   const { dispatch } = useSchedule();
-  const [confirmOpen, setConfirmOpen] = useState(false);
   const [timeOpen, setTimeOpen] = useState(false);
   const [mileageOpen, setMileageOpen] = useState(false);
   const [missedOpen, setMissedOpen] = useState(false);
@@ -34,7 +32,7 @@ export function VisitCard({ visit }: { visit: Visit }) {
 
   const handleAction = () => {
     switch (visit.state) {
-      case 'scheduled':         setConfirmOpen(true); return;
+      case 'scheduled':         dispatch({ type: 'CONFIRM_VISIT', visitId: visit.id }); break;
       case 'confirmed':         dispatch({ type: 'MARK_EN_ROUTE', visitId: visit.id }); break;
       case 'en_route':          dispatch({ type: 'START_VISIT', visitId: visit.id }); break;
       case 'in_progress':       dispatch({ type: 'COMPLETE_VISIT', visitId: visit.id }); break;
@@ -126,7 +124,6 @@ export function VisitCard({ visit }: { visit: Visit }) {
           {detailsOpen && <PatientDetailsPanel patient={visit.patient} />}
         </div>
       </div>
-      <ConfirmWithPatientModal open={confirmOpen} onOpenChange={setConfirmOpen} visitId={visit.id} />
       <TimeAssignmentModal open={timeOpen} onOpenChange={setTimeOpen} visit={visit} />
       <MileageModal open={mileageOpen} onOpenChange={setMileageOpen} visitId={visit.id} />
       <MarkMissedModal open={missedOpen} onOpenChange={setMissedOpen} visitId={visit.id} />

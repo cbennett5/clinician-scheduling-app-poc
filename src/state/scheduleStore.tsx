@@ -52,7 +52,7 @@ export type ScheduleAction =
   | { type: 'RESCHEDULE_VISIT'; visitId: string; reason: string; notes?: string }
   | { type: 'SET_TIME'; visitId: string; startTime: string; endTime: string }
   | { type: 'CLEAR_TIME'; visitId: string }
-  | { type: 'CONFIRM_VISIT'; visitId: string; method: ConfirmationMethod; notes?: string }
+  | { type: 'CONFIRM_VISIT'; visitId: string; method?: ConfirmationMethod; notes?: string }
   | { type: 'MARK_EN_ROUTE'; visitId: string }
   | { type: 'START_VISIT'; visitId: string }
   | { type: 'COMPLETE_VISIT'; visitId: string }
