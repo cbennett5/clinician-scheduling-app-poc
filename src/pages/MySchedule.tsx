@@ -10,6 +10,7 @@ import { DriveTimeChip } from '@/components/schedule/DriveTimeChip';
 import { RightHandPanel } from '@/components/schedule/RightHandPanel';
 import { StartMyDayBanner } from '@/components/schedule/StartMyDayBanner';
 import { mockDriveTime } from '@/lib/driveTime';
+import { DayTotalsCard } from '@/components/schedule/DayTotalsCard';
 import { AlertTriangle, Clock, CheckCircle, Calendar, FileText, CheckSquare } from 'lucide-react';
 import { useSchedule } from '@/state/scheduleStore';
 
@@ -96,6 +97,8 @@ export default function MySchedule() {
               <VisitsClosedSection />
             </SectionCard>
           )}
+
+          <DayTotalsCard />
         </div>
       </div>
       <RightHandPanel />
