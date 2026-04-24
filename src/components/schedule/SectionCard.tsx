@@ -1,4 +1,5 @@
-import { ReactNode, useState } from 'react';
+import { useState } from 'react';
+import type { ReactNode } from 'react';
 import { ChevronDown } from 'lucide-react';
 
 type Tint = 'red' | 'amber' | 'yellow' | 'blue' | 'neutral' | 'green';

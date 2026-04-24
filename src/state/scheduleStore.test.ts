@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { scheduleReducer, initialState, ScheduleAction } from './scheduleStore';
-import { Visit } from '@/data/types';
+import { scheduleReducer, initialState } from './scheduleStore';
+import type { Visit } from '@/data/types';
 
 const baseVisit: Visit = {
   id: 'test-1',
