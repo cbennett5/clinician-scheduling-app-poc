@@ -1,9 +1,23 @@
 import type { Visit } from '@/data/types';
 import { StatusPill } from './StatusPill';
+import { LifecycleActionButton } from './LifecycleActionButton';
 import { MapPin, Phone, MoreVertical, ChevronUp, ChevronDown } from 'lucide-react';
+import { useSchedule } from '@/state/scheduleStore';
 
 export function VisitCard({ visit }: { visit: Visit }) {
+  const { dispatch } = useSchedule();
   const time = visit.startTime ? new Date(visit.startTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false }) : '—';
+
+  const handleAction = () => {
+    switch (visit.state) {
+      case 'scheduled':         dispatch({ type: 'CONFIRM_VISIT', visitId: visit.id, method: 'phone' }); break;
+      case 'confirmed':         dispatch({ type: 'MARK_EN_ROUTE', visitId: visit.id }); break;
+      case 'en_route':          dispatch({ type: 'START_VISIT', visitId: visit.id }); break;
+      case 'in_progress':       dispatch({ type: 'COMPLETE_VISIT', visitId: visit.id }); break;
+      case 'completed_no_docs': dispatch({ type: 'CLOSE_OUT_VISIT', visitId: visit.id }); break;
+    }
+  };
+
   return (
     <div className="bg-white border border-gray-200 rounded-xl p-4 shadow-sm">
       <div className="flex items-start gap-3">
@@ -13,10 +27,17 @@ export function VisitCard({ visit }: { visit: Visit }) {
             <h3 className="text-base font-semibold text-gray-900 truncate">{visit.patient.name}</h3>
             <div className="flex items-center gap-2 shrink-0">
               <StatusPill state={visit.state} />
+              <LifecycleActionButton state={visit.state} onClick={handleAction} />
               <button className="p-1 hover:bg-gray-100 rounded"><MoreVertical className="w-4 h-4 text-gray-500" /></button>
               <div className="flex flex-col">
-                <button className="p-0.5 hover:bg-gray-100 rounded"><ChevronUp className="w-3.5 h-3.5 text-gray-400" /></button>
-                <button className="p-0.5 hover:bg-gray-100 rounded"><ChevronDown className="w-3.5 h-3.5 text-gray-400" /></button>
+                <button
+                  onClick={() => dispatch({ type: 'REORDER_VISIT', visitId: visit.id, direction: 'up' })}
+                  className="p-0.5 hover:bg-gray-100 rounded"
+                ><ChevronUp className="w-3.5 h-3.5 text-gray-400" /></button>
+                <button
+                  onClick={() => dispatch({ type: 'REORDER_VISIT', visitId: visit.id, direction: 'down' })}
+                  className="p-0.5 hover:bg-gray-100 rounded"
+                ><ChevronDown className="w-3.5 h-3.5 text-gray-400" /></button>
               </div>
             </div>
           </div>
