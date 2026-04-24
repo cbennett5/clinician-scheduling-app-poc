@@ -2,6 +2,7 @@ import { useSchedule } from '@/state/scheduleStore';
 import type { Visit } from '@/data/types';
 import { Navigation, Phone, Car, Mic } from 'lucide-react';
 import { phoneHref, addressHref } from '@/lib/contactHref';
+import { MockRouteMap } from './MockRouteMap';
 
 function NextUp({ next, current }: { next?: Visit; current?: Visit }) {
   if (!next) return <div className="text-sm text-gray-500">No upcoming visits.</div>;
@@ -49,14 +50,6 @@ function NextUp({ next, current }: { next?: Visit; current?: Visit }) {
   );
 }
 
-function RouteMapPlaceholder() {
-  return (
-    <div className="bg-gradient-to-br from-blue-50 to-emerald-50 border border-gray-200 rounded-lg h-56 flex items-center justify-center text-xs text-gray-400">
-      [Route map placeholder]
-    </div>
-  );
-}
-
 function VisitsSummary({ visits, currentId }: { visits: Visit[]; currentId?: string }) {
   return (
     <ol className="space-y-1.5">
@@ -89,7 +82,7 @@ export function RightHandPanel() {
       </div>
       <div>
         <p className="text-xs uppercase tracking-wide text-gray-400 font-semibold mb-3">Route Preview</p>
-        <RouteMapPlaceholder />
+        <MockRouteMap />
       </div>
       <div>
         <p className="text-xs uppercase tracking-wide text-gray-400 font-semibold mb-3">Today's Visits ({visits.length})</p>
