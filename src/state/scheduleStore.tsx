@@ -38,7 +38,8 @@ export type ScheduleAction =
   | { type: 'REORDER_VISIT'; visitId: string; direction: 'up' | 'down' }
   | { type: 'PULL_TO_TODAY'; visitId: string }
   | { type: 'SET_MILEAGE'; visitId: string; mileage: Visit['mileage'] }
-  | { type: 'SET_DURATION'; visitId: string; durationMinutes: number };
+  | { type: 'SET_DURATION'; visitId: string; durationMinutes: number }
+  | { type: 'SET_NOTES'; visitId: string; notes: string };
 
 const FORWARD: Record<LifecycleState, LifecycleState | null> = {
   unscheduled: 'scheduled',
@@ -164,6 +165,8 @@ export const scheduleReducer = (state: ScheduleState, action: ScheduleAction): S
     }
     case 'SET_MILEAGE':
       return updateVisit(state, action.visitId, v => ({ ...v, mileage: action.mileage }));
+    case 'SET_NOTES':
+      return updateVisit(state, action.visitId, v => ({ ...v, notes: action.notes }));
     case 'SET_DURATION':
       return updateVisit(state, action.visitId, v => {
         // If the visit has a startTime, recompute endTime based on the new duration.

@@ -13,11 +13,21 @@ const TODAY = '2026-04-21';
 const p = (id: string, name: string, address: string, phone: string, extra: Partial<Patient> = {}): Patient => ({
   id, name, address, phone,
   dob: '1948-06-12',
+  age: 77,
+  sex: 'F',
+  preferredLanguage: 'English',
+  emergencyContact: { name: 'Linda Chen', relationship: 'Daughter', phone: '(469) 555-0299' },
   primaryDiagnosis: 'CHF',
+  diagnoses: ['Congestive Heart Failure (CHF)', 'Type 2 Diabetes', 'Hypertension'],
   insurance: 'Medicare A/B',
+  insuranceId: 'MED-1234567A',
   allergies: ['Penicillin'],
   fallRisk: 'moderate',
   lastVisit: '2 days ago',
+  primaryPhysician: 'Dr. Anita Reyes, MD',
+  physicianPhone: '(469) 555-0700',
+  careDetails: 'Daily wound care, weekly weight check, medication reconciliation. Patient lives with daughter (primary caregiver). Wheelchair-bound, transfers with assistance.',
+  orderFormUrl: '#order-form-placeholder.pdf',
   ...extra,
 });
 

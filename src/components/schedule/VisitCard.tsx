@@ -9,6 +9,8 @@ import { MarkMissedModal } from '@/components/modals/MarkMissedModal';
 import { CancelVisitModal } from '@/components/modals/CancelVisitModal';
 import { RequiredActions } from './RequiredActions';
 import { EditableDuration } from './EditableDuration';
+import { PatientDetailsPanel } from './PatientDetailsPanel';
+import { VisitNotes } from './VisitNotes';
 import { MapPin, Phone, MoreVertical, ChevronUp, ChevronDown } from 'lucide-react';
 import { useSchedule } from '@/state/scheduleStore';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
@@ -20,6 +22,7 @@ export function VisitCard({ visit }: { visit: Visit }) {
   const [mileageOpen, setMileageOpen] = useState(false);
   const [missedOpen, setMissedOpen] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
+  const [detailsOpen, setDetailsOpen] = useState(false);
 
   const canRevert = visit.state !== 'scheduled' && visit.state !== 'unscheduled' && visit.state !== 'missed' && visit.state !== 'canceled';
   const canClearTime = visit.state === 'scheduled';
@@ -100,6 +103,22 @@ export function VisitCard({ visit }: { visit: Visit }) {
             )}
           </div>
           <RequiredActions visitId={visit.id} codes={visit.buddyCodes} />
+          {blockedFromCloseout && (
+            <div className="mt-2 flex items-start gap-2 text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-md px-3 py-2">
+              <svg className="w-3.5 h-3.5 mt-0.5 shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M8.485 2.495c.673-1.167 2.357-1.167 3.03 0l6.28 10.875c.673 1.167-.17 2.625-1.516 2.625H3.72c-1.347 0-2.189-1.458-1.515-2.625L8.485 2.495zM10 5a.75.75 0 01.75.75v3.5a.75.75 0 01-1.5 0v-3.5A.75.75 0 0110 5zm0 9a1 1 0 100-2 1 1 0 000 2z" clipRule="evenodd"/></svg>
+              <span>
+                <strong className="font-semibold">{unattestedCount} required action{unattestedCount !== 1 ? 's' : ''} must be attested</strong> before this visit can be closed out. Expand "Required Actions" above to attest.
+              </span>
+            </div>
+          )}
+          <VisitNotes visitId={visit.id} notes={visit.notes} />
+          <button
+            onClick={() => setDetailsOpen(o => !o)}
+            className="mt-3 text-xs text-blue-600 hover:underline"
+          >
+            {detailsOpen ? 'Hide details' : 'View details'} {detailsOpen ? '▲' : '▼'}
+          </button>
+          {detailsOpen && <PatientDetailsPanel patient={visit.patient} />}
         </div>
       </div>
       <ConfirmWithPatientModal open={confirmOpen} onOpenChange={setConfirmOpen} visitId={visit.id} />

@@ -25,11 +25,21 @@ export interface Patient {
   address: string;
   phone: string;
   dob?: string;
+  age?: number;
+  sex?: 'F' | 'M' | 'X';
+  preferredLanguage?: string;
+  emergencyContact?: { name: string; relationship: string; phone: string };
   primaryDiagnosis?: string;
+  diagnoses?: string[];
   insurance?: string;
+  insuranceId?: string;
   allergies?: string[];
   fallRisk?: 'low' | 'moderate' | 'high';
   lastVisit?: string;
+  primaryPhysician?: string;
+  physicianPhone?: string;
+  careDetails?: string;
+  orderFormUrl?: string;
 }
 
 export interface MileageEntry {
