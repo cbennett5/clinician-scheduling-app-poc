@@ -3,6 +3,7 @@ import type { Visit } from '@/data/types';
 import { StatusPill } from './StatusPill';
 import { LifecycleActionButton } from './LifecycleActionButton';
 import { ConfirmWithPatientModal } from '@/components/modals/ConfirmWithPatientModal';
+import { RequiredActions } from './RequiredActions';
 import { MapPin, Phone, MoreVertical, ChevronUp, ChevronDown } from 'lucide-react';
 import { useSchedule } from '@/state/scheduleStore';
 
@@ -55,6 +56,7 @@ export function VisitCard({ visit }: { visit: Visit }) {
               <span className="text-xs text-gray-500">· {visit.buddyCodes.length} required action{visit.buddyCodes.length !== 1 ? 's' : ''}</span>
             )}
           </div>
+          <RequiredActions visitId={visit.id} codes={visit.buddyCodes} />
         </div>
       </div>
       <ConfirmWithPatientModal open={confirmOpen} onOpenChange={setConfirmOpen} visitId={visit.id} />
