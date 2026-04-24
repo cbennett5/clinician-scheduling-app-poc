@@ -1,16 +1,19 @@
+import { useState } from 'react';
 import type { Visit } from '@/data/types';
 import { StatusPill } from './StatusPill';
 import { LifecycleActionButton } from './LifecycleActionButton';
+import { ConfirmWithPatientModal } from '@/components/modals/ConfirmWithPatientModal';
 import { MapPin, Phone, MoreVertical, ChevronUp, ChevronDown } from 'lucide-react';
 import { useSchedule } from '@/state/scheduleStore';
 
 export function VisitCard({ visit }: { visit: Visit }) {
   const { dispatch } = useSchedule();
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const time = visit.startTime ? new Date(visit.startTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false }) : '—';
 
   const handleAction = () => {
     switch (visit.state) {
-      case 'scheduled':         dispatch({ type: 'CONFIRM_VISIT', visitId: visit.id, method: 'phone' }); break;
+      case 'scheduled':         setConfirmOpen(true); return;
       case 'confirmed':         dispatch({ type: 'MARK_EN_ROUTE', visitId: visit.id }); break;
       case 'en_route':          dispatch({ type: 'START_VISIT', visitId: visit.id }); break;
       case 'in_progress':       dispatch({ type: 'COMPLETE_VISIT', visitId: visit.id }); break;
@@ -54,6 +57,7 @@ export function VisitCard({ visit }: { visit: Visit }) {
           </div>
         </div>
       </div>
+      <ConfirmWithPatientModal open={confirmOpen} onOpenChange={setConfirmOpen} visitId={visit.id} />
     </div>
   );
 }
