@@ -1,5 +1,6 @@
-import { createContext, useContext, useReducer, ReactNode, Dispatch } from 'react';
-import { Visit, LifecycleState, ConfirmationMethod } from '@/data/types';
+import { createContext, useContext, useReducer } from 'react';
+import type { ReactNode, Dispatch } from 'react';
+import type { Visit, LifecycleState, ConfirmationMethod } from '@/data/types';
 import { todayVisits, unconfirmedVisits, pullableFutureVisits, needsAttentionVisits, qaRejectionVisits } from '@/data/mockData';
 
 export interface ScheduleState {

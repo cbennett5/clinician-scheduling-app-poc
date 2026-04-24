@@ -1,4 +1,4 @@
-import { Visit, Patient, BuddyCode } from './types';
+import type { Visit, Patient, BuddyCode } from './types';
 
 const buddy = (code: string, name: string, description: string): BuddyCode => ({
   code, name, description, attested: false,
