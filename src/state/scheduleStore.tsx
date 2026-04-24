@@ -73,6 +73,8 @@ export interface ScheduleState {
   onboardingComplete: boolean;
   scheduleExceptions: ScheduleException[];
   visitRestrictions: VisitRestriction[];
+  calendarOpen: boolean;
+  calendarOpenForDate?: string;
 }
 
 const defaultWeekdaySchedule = (enabled: boolean): DaySchedule => ({
@@ -93,7 +95,30 @@ const defaultWeeklySchedule: WeeklySchedule = {
 };
 
 export const initialState: ScheduleState = {
-  visitsByDate,
+  visitsByDate: {
+    ...visitsByDate,
+    // ── Calendar sample dates for April 2026 ──────────────────────────────
+    '2026-04-07': [
+      { id: 'c407a', patient: { id: 'cpt_ew', name: 'Emily Wang', address: '706 S 14th St, Midlothian, TX 76065', phone: '(469) 555-0367' }, serviceCode: 'SN11', durationMinutes: 45, startTime: '2026-04-07T09:00', endTime: '2026-04-07T09:45', state: 'completed', buddyCodes: [] },
+      { id: 'c407b', patient: { id: 'cpt_fr', name: 'Frank Ramirez', address: '3755 Silken Crossing, Midlothian, TX 76065', phone: '(972) 555-0724' }, serviceCode: 'SN11', durationMinutes: 30, startTime: '2026-04-07T10:30', endTime: '2026-04-07T11:00', state: 'completed', buddyCodes: [] },
+    ],
+    '2026-04-08': [
+      { id: 'c408a', patient: { id: 'cpt_tw', name: 'Thomas Wright', address: '4212 Ridgeview Dr, Midlothian, TX 76065', phone: '(972) 555-0801' }, serviceCode: 'SN11', durationMinutes: 45, startTime: '2026-04-08T10:00', endTime: '2026-04-08T10:45', state: 'completed', buddyCodes: [] },
+    ],
+    '2026-04-09': [
+      { id: 'c409a', patient: { id: 'cpt_ew', name: 'Emily Wang', address: '706 S 14th St, Midlothian, TX 76065', phone: '(469) 555-0367' }, serviceCode: 'SN11', durationMinutes: 45, startTime: '2026-04-09T08:30', endTime: '2026-04-09T09:15', state: 'completed', buddyCodes: [] },
+      { id: 'c409b', patient: { id: 'cpt_fr', name: 'Frank Ramirez', address: '3755 Silken Crossing, Midlothian, TX 76065', phone: '(972) 555-0724' }, serviceCode: 'SN11', durationMinutes: 30, startTime: '2026-04-09T10:00', endTime: '2026-04-09T10:30', state: 'completed', buddyCodes: [] },
+    ],
+    '2026-04-10': [
+      { id: 'c410a', patient: { id: 'cpt_ml', name: 'Margaret Lopez', address: '12 Elm St, Midlothian, TX 76065', phone: '(469) 555-1001' }, serviceCode: 'SN11', durationMinutes: 45, startTime: '2026-04-10T08:00', endTime: '2026-04-10T08:45', state: 'completed', buddyCodes: [] },
+      { id: 'c410b', patient: { id: 'cpt_wh', name: 'William Harris', address: '88 Oak Ave, Midlothian, TX 76065', phone: '(469) 555-1010' }, serviceCode: 'PT30', durationMinutes: 30, startTime: '2026-04-10T09:30', endTime: '2026-04-10T10:00', state: 'completed', buddyCodes: [] },
+      { id: 'c410c', patient: { id: 'cpt_gt', name: 'Gloria Tanaka', address: '1580 Walnut Grove Rd, Midlothian, TX 76065', phone: '(972) 555-0231' }, serviceCode: 'SN11', durationMinutes: 45, startTime: '2026-04-10T11:00', endTime: '2026-04-10T11:45', state: 'completed', buddyCodes: [] },
+      { id: 'c410d', patient: { id: 'cpt_tn', name: 'Theodore Nguyen', address: '4421 McAlpin Rd, Midlothian, TX 76065', phone: '(972) 555-0419' }, serviceCode: 'SN11', durationMinutes: 30, startTime: '2026-04-10T13:00', endTime: '2026-04-10T13:30', state: 'completed', buddyCodes: [] },
+    ],
+    '2026-04-11': [
+      { id: 'c411a', patient: { id: 'cpt_ew', name: 'Emily Wang', address: '706 S 14th St, Midlothian, TX 76065', phone: '(469) 555-0367' }, serviceCode: 'SN11', durationMinutes: 45, startTime: '2026-04-11T09:00', endTime: '2026-04-11T09:45', state: 'completed', buddyCodes: [] },
+    ],
+  },
   currentDate: DEFAULT_DATE,
   todayVisits: visitsByDate[DEFAULT_DATE] ?? [],
   // Seed yesterday (2026-04-20) with a started-but-never-ended day so the
@@ -107,12 +132,49 @@ export const initialState: ScheduleState = {
   employmentType: 'full_time',
   weeklySchedule: defaultWeeklySchedule,
   onboardingComplete: false,
-  scheduleExceptions: [],
+  scheduleExceptions: [
+    {
+      id: 'exc_stop_409',
+      type: 'stop',
+      startDate: '2026-04-09',
+      description: 'Stop at office to pick up supplies',
+      address: '100 Adaptive HQ, Midlothian, TX 76065',
+      durationMinutes: 20,
+    },
+    {
+      id: 'exc_stop_410',
+      type: 'stop',
+      startDate: '2026-04-10',
+      description: 'Pharmacy pickup',
+      address: '250 CVS Pharmacy, Midlothian, TX 76065',
+      durationMinutes: 15,
+    },
+    {
+      id: 'exc_pto_apr',
+      type: 'pto',
+      startDate: '2026-04-27',
+      endDate: '2026-04-29',
+      fullDay: true,
+      notes: 'Family trip',
+    },
+    {
+      id: 'exc_mh_may',
+      type: 'modified_hours',
+      startDate: '2026-05-05',
+      endDate: '2026-05-05',
+      startTime: '13:00',
+      endTime: '17:00',
+      notes: 'Afternoon training',
+      productivityTargetOverride: 4,
+    },
+  ],
   visitRestrictions: [
     { id: 'vr1', visitType: 'SOC', scope: 'daily', maxCount: 2, active: true },
     { id: 'vr2', visitType: 'OASIS', scope: 'weekly', maxCount: 5, active: true },
     { id: 'vr3', visitType: 'All visit types', scope: 'daily', maxCount: 8, active: false },
   ],
+  calendarOpen: false,
+  calendarOpenForDate: undefined,
 };
 
 const recomputeToday = (state: ScheduleState): ScheduleState => ({
@@ -164,7 +226,9 @@ export type ScheduleAction =
   | { type: 'ADD_SCHEDULE_EXCEPTION'; exception: ScheduleException }
   | { type: 'ADD_VISIT_RESTRICTION'; restriction: VisitRestriction }
   | { type: 'UPDATE_VISIT_RESTRICTION'; restriction: VisitRestriction }
-  | { type: 'DELETE_VISIT_RESTRICTION'; id: string };
+  | { type: 'DELETE_VISIT_RESTRICTION'; id: string }
+  | { type: 'OPEN_CALENDAR'; date?: string }
+  | { type: 'CLOSE_CALENDAR' };
 
 const FORWARD: Record<LifecycleState, LifecycleState | null> = {
   unscheduled: 'scheduled',
@@ -371,6 +435,10 @@ export const scheduleReducer = (state: ScheduleState, action: ScheduleAction): S
       };
     case 'DELETE_VISIT_RESTRICTION':
       return { ...state, visitRestrictions: state.visitRestrictions.filter(r => r.id !== action.id) };
+    case 'OPEN_CALENDAR':
+      return { ...state, calendarOpen: true, calendarOpenForDate: action.date };
+    case 'CLOSE_CALENDAR':
+      return { ...state, calendarOpen: false, calendarOpenForDate: undefined };
     default:
       return state;
   }
