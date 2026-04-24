@@ -96,7 +96,9 @@ export const initialState: ScheduleState = {
   visitsByDate,
   currentDate: DEFAULT_DATE,
   todayVisits: visitsByDate[DEFAULT_DATE] ?? [],
-  clinicianDays: {},
+  // Seed yesterday (2026-04-20) with a started-but-never-ended day so the
+  // "You didn't end your day yesterday" banner is visible by default.
+  clinicianDays: { '2026-04-20': { startTime: '08:14' } },
   unconfirmedVisits,
   pullableFutureVisits,
   needsAttentionVisits,

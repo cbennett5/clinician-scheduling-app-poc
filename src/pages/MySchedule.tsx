@@ -9,6 +9,7 @@ import { VisitsClosedSection } from '@/components/schedule/VisitsClosedSection';
 import { DriveTimeChip } from '@/components/schedule/DriveTimeChip';
 import { RightHandPanel } from '@/components/schedule/RightHandPanel';
 import { StartMyDayBanner } from '@/components/schedule/StartMyDayBanner';
+import { DidntEndYesterdayBanner } from '@/components/schedule/DidntEndYesterdayBanner';
 import { mockDriveTime } from '@/lib/driveTime';
 import { DayTotalsCard } from '@/components/schedule/DayTotalsCard';
 import { AlertTriangle, Clock, CheckCircle, ArrowLeftToLine, FileText, CheckSquare } from 'lucide-react';
@@ -25,6 +26,7 @@ export default function MySchedule() {
       <div className="flex-1 overflow-auto">
         <div className="max-w-4xl mx-auto p-6">
           <PageHeader />
+          <DidntEndYesterdayBanner />
           <StartMyDayBanner />
           {(state.needsAttentionVisits.length > 0 || state.qaRejectionVisits.length > 0) && (
             <SectionCard
