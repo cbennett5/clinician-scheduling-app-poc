@@ -412,9 +412,27 @@ export const scheduleReducer = (state: ScheduleState, action: ScheduleAction): S
       return updateVisit(state, action.visitId, v => ({ ...v, mileage: action.mileage }));
     case 'SET_NOTES':
       return updateVisit(state, action.visitId, v => ({ ...v, notes: action.notes }));
-    case 'SET_DURATION':
-      return updateVisit(state, action.visitId, v => {
-        // If the visit has a startTime, recompute endTime based on the new duration.
+    case 'SET_DURATION': {
+      // Find the original visit so we can compute delta and shift later same-day visits.
+      let original: Visit | undefined;
+      for (const date of Object.keys(state.visitsByDate)) {
+        const found = state.visitsByDate[date].find(x => x.id === action.visitId);
+        if (found) { original = found; break; }
+      }
+      if (!original) return state;
+      const delta = action.durationMinutes - original.durationMinutes;
+
+      const shiftISO = (iso: string, deltaMin: number): string => {
+        const [datePart, timePart] = iso.split('T');
+        const [h, m] = timePart.slice(0, 5).split(':').map(Number);
+        const totalMin = h * 60 + m + deltaMin;
+        const newH = Math.floor(totalMin / 60);
+        const newM = ((totalMin % 60) + 60) % 60;
+        return `${datePart}T${String(newH).padStart(2, '0')}:${String(newM).padStart(2, '0')}`;
+      };
+
+      // First update target visit's own duration + endTime.
+      let nextState = updateVisit(state, action.visitId, v => {
         if (!v.startTime) return { ...v, durationMinutes: action.durationMinutes };
         const datePart = v.startTime.split('T')[0];
         const [h, m] = v.startTime.split('T')[1].slice(0, 5).split(':').map(Number);
@@ -422,6 +440,30 @@ export const scheduleReducer = (state: ScheduleState, action: ScheduleAction): S
         const endTime = `${datePart}T${String(Math.floor(endMinutes / 60)).padStart(2, '0')}:${String(endMinutes % 60).padStart(2, '0')}`;
         return { ...v, durationMinutes: action.durationMinutes, endTime };
       });
+
+      // Cascade: shift all subsequent same-day non-terminal visits by delta.
+      if (delta !== 0 && original.startTime) {
+        const dateKey = original.startTime.split('T')[0];
+        const dayVisits = nextState.visitsByDate[dateKey] ?? [];
+        const TERMINAL = new Set<LifecycleState>(['completed', 'missed', 'canceled']);
+        const originalStart = original.startTime;
+        const shifted = dayVisits.map(v => {
+          if (v.id === action.visitId || !v.startTime) return v;
+          if (v.startTime <= originalStart) return v;
+          if (TERMINAL.has(v.state)) return v;
+          return {
+            ...v,
+            startTime: shiftISO(v.startTime, delta),
+            endTime: v.endTime ? shiftISO(v.endTime, delta) : undefined,
+          };
+        });
+        nextState = recomputeToday({
+          ...nextState,
+          visitsByDate: { ...nextState.visitsByDate, [dateKey]: shifted },
+        });
+      }
+      return nextState;
+    }
     case 'ADD_SCHEDULE_EXCEPTION':
       return { ...state, scheduleExceptions: [...state.scheduleExceptions, action.exception] };
     case 'ADD_VISIT_RESTRICTION':

@@ -11,7 +11,7 @@ import { EditableDuration } from './EditableDuration';
 import { PatientDetailsPanel } from './PatientDetailsPanel';
 import { VisitNotes } from './VisitNotes';
 import { phoneHref, addressHref } from '@/lib/contactHref';
-import { MapPin, Phone, MoreVertical, ChevronUp, ChevronDown } from 'lucide-react';
+import { MapPin, Phone, MoreVertical, ChevronUp, ChevronDown, FileText } from 'lucide-react';
 import { useSchedule } from '@/state/scheduleStore';
 import { mockDriveTime } from '@/lib/driveTime';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
@@ -86,6 +86,10 @@ export function VisitCard({ visit }: { visit: Visit }) {
                   <button className="p-1 hover:bg-gray-100 rounded"><MoreVertical className="w-4 h-4 text-gray-500" /></button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
+                  <DropdownMenuItem onSelect={() => alert(`Documentation viewer not built in POC — would open ${visit.patient.name}'s chart in the Charting app.`)}>
+                    <FileText className="w-3.5 h-3.5 mr-2 text-gray-500 inline" /> View Documentation
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
                   <DropdownMenuItem onSelect={() => setMileageOpen(true)}>Mileage/Drive</DropdownMenuItem>
                   <DropdownMenuItem onSelect={() => setMissedOpen(true)}>Mark as Missed</DropdownMenuItem>
                   <DropdownMenuItem onSelect={() => setCancelOpen(true)}>Mark as Canceled</DropdownMenuItem>
