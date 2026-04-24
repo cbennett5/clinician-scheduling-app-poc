@@ -1,5 +1,21 @@
 import type { Visit, Patient, BuddyCode } from './types';
 
+// ---------------------------------------------------------------------------
+// Clinician certifications — source of truth shared with SkillsPage
+// (subset of INITIAL_SELECTED in SkillsPage that represents active certs)
+// ---------------------------------------------------------------------------
+
+export const CLINICIAN_CERTS: string[] = [
+  'SOC (Start of Care)',
+  'ROC (Resumption of Care)',
+  'Wound care',
+  'Foley catheter care',
+  'Insulin management',
+  'Diabetes education',
+  'Fall risk assessment',
+  'OASIS-certified',
+];
+
 const buddy = (code: string, name: string, description: string): BuddyCode => ({
   code, name, description, attested: false,
 });
@@ -187,6 +203,23 @@ export const unconfirmedVisits: Visit[] = [
     state: 'scheduled',
     isUnconfirmed: true,
     buddyCodes: [],
+    visitRequirements: ['Wound Care'],
+  },
+  {
+    id: 'u2',
+    patient: p('ptu2', 'Lily Okafor', '518 Creekside Blvd, Midlothian, TX 76065', '(972) 555-0347', {
+      age: 9,
+      sex: 'F',
+      dob: '2016-08-14',
+      primaryDiagnosis: 'Medically complex pediatric — post-surgical wound care',
+      diagnoses: ['Post-surgical care', 'Pediatric G-tube management'],
+      emergencyContact: { name: 'Adaeze Okafor', relationship: 'Mother', phone: '(972) 555-0348' },
+    }),
+    serviceCode: 'SN11', durationMinutes: 60,
+    state: 'scheduled',
+    isUnconfirmed: true,
+    buddyCodes: [],
+    visitRequirements: ['Pediatric care'],
   },
 ];
 

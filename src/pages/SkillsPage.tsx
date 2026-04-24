@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Lock, Check } from 'lucide-react';
+import { CLINICIAN_CERTS } from '@/data/mockData';
 
 const LICENSE_TYPES = ['RN', 'LVN', 'PT', 'PTA', 'OT', 'COTA', 'ST', 'MSW', 'HHA', 'RD'] as const;
 const ACTIVE_LICENSE = 'RN';
@@ -36,16 +37,7 @@ const OTHER_SKILLS = [
   'OASIS-certified',
 ];
 
-const INITIAL_SELECTED = new Set<string>([
-  'SOC (Start of Care)',
-  'ROC (Resumption of Care)',
-  'Wound care',
-  'Foley catheter care',
-  'Insulin management',
-  'Diabetes education',
-  'Fall risk assessment',
-  'OASIS-certified',
-]);
+const INITIAL_SELECTED = new Set<string>(CLINICIAN_CERTS);
 
 function PillGroup({
   label, options, selected, onToggle,

@@ -78,6 +78,7 @@ export interface Visit {
   documentationProgress?: number;
   qaRejection?: { reviewer: string; reason: string; rejectedAt: string; visitType: string };
   overdueDays?: number;
+  visitRequirements?: string[];  // e.g. ['Wound Care', 'OASIS-certified']
 }
 
 export type DeclineReasonGroup = {
