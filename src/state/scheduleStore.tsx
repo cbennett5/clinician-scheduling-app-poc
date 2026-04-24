@@ -37,7 +37,8 @@ export type ScheduleAction =
   | { type: 'UNDO_ATTEST'; visitId: string; code: string }
   | { type: 'REORDER_VISIT'; visitId: string; direction: 'up' | 'down' }
   | { type: 'PULL_TO_TODAY'; visitId: string }
-  | { type: 'SET_MILEAGE'; visitId: string; mileage: Visit['mileage'] };
+  | { type: 'SET_MILEAGE'; visitId: string; mileage: Visit['mileage'] }
+  | { type: 'SET_DURATION'; visitId: string; durationMinutes: number };
 
 const FORWARD: Record<LifecycleState, LifecycleState | null> = {
   unscheduled: 'scheduled',
@@ -163,6 +164,16 @@ export const scheduleReducer = (state: ScheduleState, action: ScheduleAction): S
     }
     case 'SET_MILEAGE':
       return updateVisit(state, action.visitId, v => ({ ...v, mileage: action.mileage }));
+    case 'SET_DURATION':
+      return updateVisit(state, action.visitId, v => {
+        // If the visit has a startTime, recompute endTime based on the new duration.
+        if (!v.startTime) return { ...v, durationMinutes: action.durationMinutes };
+        const datePart = v.startTime.split('T')[0];
+        const [h, m] = v.startTime.split('T')[1].slice(0, 5).split(':').map(Number);
+        const endMinutes = h * 60 + m + action.durationMinutes;
+        const endTime = `${datePart}T${String(Math.floor(endMinutes / 60)).padStart(2, '0')}:${String(endMinutes % 60).padStart(2, '0')}`;
+        return { ...v, durationMinutes: action.durationMinutes, endTime };
+      });
     default:
       return state;
   }

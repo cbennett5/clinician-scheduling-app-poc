@@ -8,6 +8,7 @@ import { MileageModal } from '@/components/modals/MileageModal';
 import { MarkMissedModal } from '@/components/modals/MarkMissedModal';
 import { CancelVisitModal } from '@/components/modals/CancelVisitModal';
 import { RequiredActions } from './RequiredActions';
+import { EditableDuration } from './EditableDuration';
 import { MapPin, Phone, MoreVertical, ChevronUp, ChevronDown } from 'lucide-react';
 import { useSchedule } from '@/state/scheduleStore';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
@@ -93,7 +94,7 @@ export function VisitCard({ visit }: { visit: Visit }) {
           </div>
           <div className="flex items-center gap-2 mt-2">
             <span className="bg-gray-100 text-gray-700 text-xs font-medium px-2 py-0.5 rounded">{visit.serviceCode}</span>
-            <span className="text-xs text-gray-500">{visit.durationMinutes} min</span>
+            <EditableDuration visitId={visit.id} durationMinutes={visit.durationMinutes} />
             {visit.buddyCodes.length > 0 && (
               <span className="text-xs text-gray-500">· {visit.buddyCodes.length} required action{visit.buddyCodes.length !== 1 ? 's' : ''}</span>
             )}
