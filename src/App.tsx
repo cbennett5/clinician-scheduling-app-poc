@@ -1,8 +1,8 @@
 import { BrowserRouter, Routes, Route, NavLink, Navigate } from 'react-router-dom';
 import { ScheduleProvider } from '@/state/scheduleStore';
 import MySchedule from '@/pages/MySchedule';
-import OnboardingStub from '@/pages/OnboardingStub';
-import ProfileStub from '@/pages/ProfileStub';
+import OnboardingFlow from '@/pages/OnboardingFlow';
+import ProfileWeeklySchedule from '@/pages/ProfileWeeklySchedule';
 import SkillsPage from '@/pages/SkillsPage';
 
 function Sidebar() {
@@ -38,8 +38,8 @@ export default function App() {
             <Routes>
               <Route path="/" element={<Navigate to="/schedule" replace />} />
               <Route path="/schedule" element={<MySchedule />} />
-              <Route path="/onboarding" element={<OnboardingStub />} />
-              <Route path="/profile" element={<ProfileStub />} />
+              <Route path="/onboarding" element={<OnboardingFlow />} />
+              <Route path="/profile" element={<ProfileWeeklySchedule />} />
               <Route path="/skills" element={<SkillsPage />} />
             </Routes>
           </main>

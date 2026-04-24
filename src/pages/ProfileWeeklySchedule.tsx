@@ -1,0 +1,206 @@
+import { Link } from 'react-router-dom';
+import { useSchedule } from '@/state/scheduleStore';
+import WeeklyScheduleEditor from '@/components/profile/WeeklyScheduleEditor';
+
+// ---------------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------------
+
+function parseHoursFromRange(start: string, end: string): number {
+  if (!start || !end) return 0;
+  const [sh, sm] = start.split(':').map(Number);
+  const [eh, em] = end.split(':').map(Number);
+  return Math.max(0, (eh * 60 + em - (sh * 60 + sm)) / 60);
+}
+
+// ---------------------------------------------------------------------------
+// Summary card
+// ---------------------------------------------------------------------------
+
+function SummaryCard({
+  label,
+  value,
+  sub,
+  progress,
+}: {
+  label: string;
+  value: string;
+  sub?: string;
+  progress?: { pct: number; green: boolean };
+}) {
+  return (
+    <div className="bg-white border border-gray-200 rounded-xl p-4">
+      <p className="text-xs text-gray-500">{label}</p>
+      <p className="text-xl font-semibold text-gray-900 mt-1">{value}</p>
+      {progress && (
+        <div className="mt-2 w-full h-1.5 bg-gray-100 rounded-full overflow-hidden">
+          <div
+            className={`h-full rounded-full ${progress.green ? 'bg-emerald-500' : 'bg-blue-500'}`}
+            style={{ width: `${Math.min(100, progress.pct)}%` }}
+          />
+        </div>
+      )}
+      {sub && <p className="text-xs text-gray-400 mt-1">{sub}</p>}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Exception pill
+// ---------------------------------------------------------------------------
+
+type ExceptionType = 'PTO' | 'Modified Hours';
+
+function ExceptionPill({ type }: { type: ExceptionType }) {
+  const styles: Record<ExceptionType, string> = {
+    PTO: 'bg-blue-100 text-blue-700',
+    'Modified Hours': 'bg-purple-100 text-purple-700',
+  };
+  return (
+    <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${styles[type]}`}>{type}</span>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Main page
+// ---------------------------------------------------------------------------
+
+export default function ProfileWeeklySchedule() {
+  const { state } = useSchedule();
+  const { weeklySchedule } = state;
+
+  // Compute summary stats from weeklySchedule
+  const enabledDays = Object.values(weeklySchedule).filter(d => d.enabled);
+  const totalPoints = enabledDays.reduce((s, d) => s + d.points, 0);
+  const totalHours = enabledDays.reduce((s, d) => s + parseHoursFromRange(d.start, d.end), 0);
+  const workingDays = enabledDays.length;
+  const dailyAvgHours = workingDays > 0 ? totalHours / workingDays : 0;
+
+  const COMPLETION_TARGET = 28;
+  const ptsPct = (totalPoints / COMPLETION_TARGET) * 100;
+
+  const currentWeekLabel = 'Week of Apr 20 – Apr 26';
+
+  const hardcodedExceptions = [
+    {
+      type: 'PTO' as ExceptionType,
+      dates: 'Apr 27 – 29',
+      time: null,
+      notes: 'Family trip',
+    },
+    {
+      type: 'Modified Hours' as ExceptionType,
+      dates: 'May 5',
+      time: '08:00 – 12:00',
+      notes: 'Afternoon training',
+    },
+  ];
+
+  return (
+    <div className="max-w-5xl mx-auto p-6">
+      {/* Back link */}
+      <Link to="/schedule" className="text-sm text-blue-600 hover:underline">
+        ← Back to My Schedule
+      </Link>
+
+      <h1 className="text-2xl font-semibold text-gray-900 mt-3">Clinician Profile — Weekly Schedule</h1>
+      <p className="text-sm text-gray-500 mt-1">
+        View and edit your availability, working hours, and productivity targets.
+      </p>
+
+      {/* Summary cards */}
+      <div className="grid grid-cols-4 gap-3 mt-6">
+        <SummaryCard
+          label="Total Points This Week"
+          value={`${totalPoints} / ${COMPLETION_TARGET}`}
+          sub="vs. completion expectation"
+          progress={{ pct: ptsPct, green: totalPoints >= COMPLETION_TARGET }}
+        />
+        <SummaryCard
+          label="Total Working Hours"
+          value={`${totalHours.toFixed(1)} hrs`}
+          sub="Across all working days"
+        />
+        <SummaryCard
+          label="Working Days"
+          value={`${workingDays} / 7`}
+          sub="Days scheduled"
+        />
+        <SummaryCard
+          label="Daily Avg Hours"
+          value={`${dailyAvgHours.toFixed(1)} hrs`}
+          sub="Per working day"
+        />
+      </div>
+
+      {/* Week selector */}
+      <div className="flex items-center gap-3 mt-6">
+        <button
+          className="w-7 h-7 border border-gray-200 rounded-lg flex items-center justify-center text-gray-500 hover:bg-gray-100"
+          title="Previous week"
+        >
+          ‹
+        </button>
+        <span className="text-sm font-medium text-gray-700">{currentWeekLabel}</span>
+        <button
+          className="w-7 h-7 border border-gray-200 rounded-lg flex items-center justify-center text-gray-500 hover:bg-gray-100"
+          title="Next week"
+        >
+          ›
+        </button>
+        <a
+          href="#"
+          title="Calendar view coming in V2"
+          className="ml-2 text-xs text-blue-500 hover:underline"
+        >
+          Jump to calendar view
+        </a>
+      </div>
+
+      {/* Weekly schedule editor card */}
+      <div className="bg-white border border-gray-200 rounded-2xl mt-4 p-5">
+        <h2 className="text-sm font-semibold text-gray-900 mb-1">Weekly Schedule (current week)</h2>
+        <p className="text-xs text-gray-400 mb-4">
+          Editing updates your standing schedule. Per-week overrides (PRD §7.1.1) and full calendar
+          view (§7.1.2) are deferred to a later phase.
+        </p>
+        <WeeklyScheduleEditor showDailyTarget={true} />
+      </div>
+
+      {/* Exceptions */}
+      <div className="bg-white border border-gray-200 rounded-2xl mt-5 p-5">
+        <h2 className="text-sm font-semibold text-gray-900 mb-3">Exceptions for this week</h2>
+        <div className="space-y-2">
+          {hardcodedExceptions.map((ex, i) => (
+            <div
+              key={i}
+              className="flex items-center gap-3 border border-gray-100 rounded-xl px-4 py-3 text-sm"
+            >
+              <ExceptionPill type={ex.type} />
+              <span className="text-gray-700 font-medium">{ex.dates}</span>
+              {ex.time && (
+                <span className="text-gray-500 text-xs">· {ex.time}</span>
+              )}
+              <span className="text-gray-400 text-xs">· {ex.notes}</span>
+              <div className="ml-auto flex items-center gap-3">
+                <button className="text-xs text-blue-500 hover:underline">Edit</button>
+                <button className="text-xs text-red-400 hover:underline">Delete</button>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <button
+          className="mt-4 text-sm text-blue-600 hover:text-blue-700 font-medium border border-blue-200 rounded-lg px-4 py-2 hover:bg-blue-50"
+          onClick={() =>
+            alert(
+              'Opens the unified Add to Schedule dialog (PRD §6.6) — not yet built',
+            )
+          }
+        >
+          + Add Exception
+        </button>
+      </div>
+    </div>
+  );
+}
