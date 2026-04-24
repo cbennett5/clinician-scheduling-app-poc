@@ -3,6 +3,7 @@ import { ScheduleProvider } from '@/state/scheduleStore';
 import MySchedule from '@/pages/MySchedule';
 import OnboardingStub from '@/pages/OnboardingStub';
 import ProfileStub from '@/pages/ProfileStub';
+import SkillsPage from '@/pages/SkillsPage';
 
 function Sidebar() {
   const link = (to: string, label: string) => (
@@ -20,7 +21,9 @@ function Sidebar() {
       <div className="text-xs uppercase tracking-wide text-gray-400 px-4 mb-2">Adaptive · Charting</div>
       {link('/schedule', 'My Schedule')}
       {link('/onboarding', 'Onboarding')}
-      {link('/profile', 'Clinician Profile')}
+      <div className="text-[10px] uppercase tracking-wide text-gray-400 px-4 pt-3 pb-1 mt-2">Profile</div>
+      {link('/profile', 'Weekly Schedule')}
+      {link('/skills', 'Skills & Certifications')}
     </aside>
   );
 }
@@ -37,6 +40,7 @@ export default function App() {
               <Route path="/schedule" element={<MySchedule />} />
               <Route path="/onboarding" element={<OnboardingStub />} />
               <Route path="/profile" element={<ProfileStub />} />
+              <Route path="/skills" element={<SkillsPage />} />
             </Routes>
           </main>
         </div>
