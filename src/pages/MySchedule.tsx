@@ -8,6 +8,7 @@ import { VisitsThatNeedDocsSection } from '@/components/schedule/VisitsThatNeedD
 import { VisitsClosedSection } from '@/components/schedule/VisitsClosedSection';
 import { DriveTimeChip } from '@/components/schedule/DriveTimeChip';
 import { RightHandPanel } from '@/components/schedule/RightHandPanel';
+import { StartMyDayBanner } from '@/components/schedule/StartMyDayBanner';
 import { mockDriveTime } from '@/lib/driveTime';
 import { AlertTriangle, Clock, CheckCircle, Calendar, FileText, CheckSquare } from 'lucide-react';
 import { useSchedule } from '@/state/scheduleStore';
