@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ChevronLeft, ChevronRight, Bell, Plus } from 'lucide-react';
 import { useSchedule } from '@/state/scheduleStore';
 import { AddToScheduleDialog } from '@/components/modals/AddToScheduleDialog';
+import { MonthCalendarModal } from '@/components/calendar/MonthCalendarModal';
 
 const TODAY_ISO = '2026-04-21';
 
@@ -15,6 +16,7 @@ export function PageHeader() {
   const { state, dispatch } = useSchedule();
   const isToday = state.currentDate === TODAY_ISO;
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [calendarOpen, setCalendarOpen] = useState(false);
 
   return (
     <>
@@ -36,7 +38,14 @@ export function PageHeader() {
               className="p-1 hover:bg-gray-100 rounded"
               aria-label="Previous day"
             ><ChevronLeft className="w-4 h-4" /></button>
-            <span className="text-sm font-medium tabular-nums">{formatDate(state.currentDate)}</span>
+            <button
+              onClick={() => setCalendarOpen(true)}
+              className="text-sm font-medium tabular-nums hover:text-blue-600 transition-colors px-1"
+              title="Open month calendar"
+              aria-label="Open month calendar"
+            >
+              {formatDate(state.currentDate)}
+            </button>
             <button
               onClick={() => dispatch({ type: 'GO_TO_RELATIVE_DAY', offset: 1 })}
               className="p-1 hover:bg-gray-100 rounded"
@@ -53,6 +62,11 @@ export function PageHeader() {
         </div>
       </div>
       <AddToScheduleDialog open={dialogOpen} onOpenChange={setDialogOpen} />
+      <MonthCalendarModal
+        open={calendarOpen}
+        onOpenChange={setCalendarOpen}
+        initialDate={state.currentDate}
+      />
     </>
   );
 }

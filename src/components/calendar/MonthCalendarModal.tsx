@@ -1,0 +1,699 @@
+import { useState, useRef, useEffect, useCallback } from 'react';
+import type { ReactNode } from 'react';
+import {
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  CheckCircle2,
+  Minus,
+} from 'lucide-react';
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { useSchedule } from '@/state/scheduleStore';
+import type { ScheduleException } from '@/state/scheduleStore';
+import { mockDriveTime } from '@/lib/driveTime';
+import type { Visit } from '@/data/types';
+import { StatusPill } from '@/components/schedule/StatusPill';
+
+// ─── Constants ────────────────────────────────────────────────────────────────
+
+const TODAY_ISO = '2026-04-21';
+
+const DAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const;
+const WEEKDAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+
+function isoToDate(iso: string): Date {
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d));
+}
+
+function dateToISO(dt: Date): string {
+  return dt.toISOString().slice(0, 10);
+}
+
+function formatMonthYear(year: number, month: number): string {
+  return new Date(Date.UTC(year, month, 1)).toLocaleDateString('en-US', {
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+}
+
+function formatFullDate(iso: string): string {
+  const dt = isoToDate(iso);
+  return dt.toLocaleDateString('en-US', {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+}
+
+function formatTime(isoWithTime: string): string {
+  const timePart = isoWithTime.split('T')[1];
+  if (!timePart) return '';
+  const [h, m] = timePart.split(':').map(Number);
+  const ampm = h >= 12 ? 'pm' : 'am';
+  const hour = h % 12 || 12;
+  return `${hour}:${m.toString().padStart(2, '0')} ${ampm}`;
+}
+
+function formatMinutes(mins: number): string {
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  if (h === 0) return `${m}m`;
+  if (m === 0) return `${h}h`;
+  return `${h}h ${m}m`;
+}
+
+function dayKeyFromDate(iso: string): string {
+  const dt = isoToDate(iso);
+  return DAY_KEYS[dt.getUTCDay()];
+}
+
+/** Returns array of ISO dates that should appear in the calendar grid for the given month (always 42 cells = 6×7). */
+function buildCalendarGrid(year: number, month: number): string[] {
+  const firstOfMonth = new Date(Date.UTC(year, month, 1));
+  const startDow = firstOfMonth.getUTCDay(); // 0=Sun
+  const daysInMonth = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+
+  const cells: string[] = [];
+  // padding days from prev month
+  for (let i = startDow - 1; i >= 0; i--) {
+    const d = new Date(Date.UTC(year, month, -i));
+    cells.push(dateToISO(d));
+  }
+  // days of this month
+  for (let d = 1; d <= daysInMonth; d++) {
+    cells.push(dateToISO(new Date(Date.UTC(year, month, d))));
+  }
+  // padding days from next month
+  while (cells.length < 42) {
+    const d = new Date(Date.UTC(year, month + 1, cells.length - startDow - daysInMonth + 1));
+    cells.push(dateToISO(d));
+  }
+  return cells;
+}
+
+// ─── Cell event types ─────────────────────────────────────────────────────────
+
+type CellEvent =
+  | { kind: 'visit'; visit: Visit }
+  | { kind: 'stop'; exception: ScheduleException }
+  | { kind: 'exception'; exception: ScheduleException };
+
+function buildCellEvents(
+  iso: string,
+  visits: Visit[],
+  exceptions: ScheduleException[]
+): CellEvent[] {
+  const events: CellEvent[] = [];
+
+  // Patient visits
+  for (const v of visits) {
+    events.push({ kind: 'visit', visit: v });
+  }
+
+  // Stops and other exceptions
+  for (const ex of exceptions) {
+    if (ex.type === 'stop') {
+      if (ex.startDate === iso) {
+        events.push({ kind: 'stop', exception: ex });
+      }
+    } else {
+      // PTO, sick, training, modified_hours, other — check range
+      const start = ex.startDate;
+      const end = ex.endDate ?? ex.startDate;
+      if (iso >= start && iso <= end) {
+        events.push({ kind: 'exception', exception: ex });
+      }
+    }
+  }
+
+  // Sort: visits by startTime, then stops, then exceptions
+  events.sort((a, b) => {
+    const timeA = a.kind === 'visit' ? (a.visit.startTime ?? '') : '';
+    const timeB = b.kind === 'visit' ? (b.visit.startTime ?? '') : '';
+    return timeA.localeCompare(timeB);
+  });
+
+  return events;
+}
+
+function patientShortName(name: string): string {
+  const parts = name.trim().split(' ');
+  if (parts.length < 2) return name;
+  return `${parts[0][0]}. ${parts[parts.length - 1]}`;
+}
+
+function exceptionLabel(type: ScheduleException['type']): string {
+  switch (type) {
+    case 'pto': return 'PTO';
+    case 'sick': return 'Sick';
+    case 'training': return 'Training';
+    case 'modified_hours': return 'Modified Hours';
+    case 'other': return 'Other';
+    case 'stop': return 'Stop';
+  }
+}
+
+// ─── Event Pill ───────────────────────────────────────────────────────────────
+
+function EventPill({ event }: { event: CellEvent }) {
+  let label = '';
+  let bgClass = '';
+  let borderClass = '';
+
+  if (event.kind === 'visit') {
+    label = patientShortName(event.visit.patient.name);
+    bgClass = 'bg-sky-50';
+    borderClass = 'border-sky-400';
+  } else if (event.kind === 'stop') {
+    label = event.exception.description ?? 'Stop';
+    bgClass = 'bg-amber-50';
+    borderClass = 'border-amber-400';
+  } else {
+    label = exceptionLabel(event.exception.type);
+    bgClass = 'bg-gray-100';
+    borderClass = 'border-gray-400';
+  }
+
+  return (
+    <div
+      className={`flex items-center gap-1 text-[10px] leading-tight rounded px-1 py-0.5 truncate border-l-2 ${bgClass} ${borderClass}`}
+      title={label}
+    >
+      <span className="truncate">{label}</span>
+      {event.kind === 'visit' && (
+        <span className="ml-auto shrink-0 text-gray-400">
+          {event.visit.state === 'completed' || event.visit.state === 'completed_no_docs' ? (
+            <CheckCircle2 className="w-2.5 h-2.5 text-emerald-500" />
+          ) : event.visit.state === 'missed' || event.visit.state === 'canceled' ? (
+            <Minus className="w-2.5 h-2.5 text-rose-400" />
+          ) : (
+            <Clock className="w-2.5 h-2.5 text-sky-400" />
+          )}
+        </span>
+      )}
+    </div>
+  );
+}
+
+// ─── Day-detail Popover ───────────────────────────────────────────────────────
+
+interface PopoverProps {
+  iso: string;
+  events: CellEvent[];
+  anchorSide: 'right' | 'left';
+  onClose: () => void;
+  onGoToDay: (iso: string) => void;
+}
+
+function DayPopover({ iso, events, anchorSide, onClose, onGoToDay }: PopoverProps) {
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    function handler(e: MouseEvent) {
+      if (ref.current && !ref.current.contains(e.target as Node)) {
+        onClose();
+      }
+    }
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, [onClose]);
+
+  const visits = events.filter((e): e is { kind: 'visit'; visit: Visit } => e.kind === 'visit');
+  const exceptions = events.filter(
+    (e): e is { kind: 'exception'; exception: ScheduleException } => e.kind === 'exception'
+  );
+  const stops = events.filter(
+    (e): e is { kind: 'stop'; exception: ScheduleException } => e.kind === 'stop'
+  );
+
+  const totalMinutes = visits.reduce((sum, e) => sum + e.visit.durationMinutes, 0);
+
+  const posClass = anchorSide === 'right'
+    ? 'left-full ml-2 top-0'
+    : 'right-full mr-2 top-0';
+
+  return (
+    <div
+      ref={ref}
+      className={`absolute ${posClass} z-[100] w-80 bg-white rounded-xl shadow-2xl border border-gray-100 overflow-hidden`}
+      onClick={(e) => e.stopPropagation()}
+    >
+      {/* Header */}
+      <div className="px-4 pt-4 pb-2 border-b border-gray-100">
+        <div className="text-sm font-semibold text-gray-900">{formatFullDate(iso)}</div>
+        <div className="text-xs text-gray-500 mt-0.5">
+          {visits.length} visit{visits.length !== 1 ? 's' : ''}
+          {totalMinutes > 0 && ` · ${formatMinutes(totalMinutes)} total`}
+        </div>
+      </div>
+
+      {/* Exception banners */}
+      {exceptions.length > 0 && (
+        <div className="px-4 py-2 bg-amber-50 border-b border-amber-100">
+          {exceptions.map((e) => (
+            <div key={e.exception.id} className="text-xs text-amber-800 font-medium">
+              {exceptionLabel(e.exception.type)}
+              {e.exception.notes ? `: ${e.exception.notes}` : ''}
+              {e.exception.description ? `: ${e.exception.description}` : ''}
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Visit list */}
+      <div className="max-h-64 overflow-y-auto divide-y divide-gray-50">
+        {visits.map((e) => (
+          <button
+            key={e.visit.id}
+            className="w-full text-left px-4 py-2.5 hover:bg-gray-50 transition-colors"
+            onClick={() => onGoToDay(iso)}
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <div className="text-xs font-medium text-gray-900 truncate">
+                  {e.visit.patient.name}
+                </div>
+                <div className="text-[11px] text-gray-500 mt-0.5">
+                  {e.visit.startTime ? formatTime(e.visit.startTime) : 'Time TBD'}
+                  {' · '}
+                  {formatMinutes(e.visit.durationMinutes)}
+                  {' · '}
+                  {e.visit.serviceCode}
+                </div>
+              </div>
+              <StatusPill state={e.visit.state} compact />
+            </div>
+          </button>
+        ))}
+        {stops.map((e) => (
+          <div key={e.exception.id} className="px-4 py-2.5">
+            <div className="text-xs font-medium text-amber-700">
+              {e.exception.description ?? 'Stop'}
+            </div>
+            {e.exception.address && (
+              <div className="text-[11px] text-gray-500 mt-0.5">{e.exception.address}</div>
+            )}
+          </div>
+        ))}
+        {events.length === 0 && (
+          <div className="px-4 py-3 text-xs text-gray-400 text-center">No events</div>
+        )}
+      </div>
+
+      {/* Footer */}
+      <div className="px-4 py-3 border-t border-gray-100">
+        <button
+          className="w-full text-xs font-medium text-blue-600 hover:text-blue-700 text-center"
+          onClick={() => onGoToDay(iso)}
+        >
+          Go to this day →
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// ─── Calendar Cell ─────────────────────────────────────────────────────────────
+
+interface CellProps {
+  iso: string;
+  currentMonth: number;
+  isSelected: boolean;
+  isToday: boolean;
+  isDayOff: boolean;
+  hasModifiedHours: boolean;
+  hasException: boolean;
+  events: CellEvent[];
+  onClick: () => void;
+  onDoubleClick: () => void;
+  showPopover: boolean;
+  popoverSide: 'right' | 'left';
+  onPopoverClose: () => void;
+  onGoToDay: (iso: string) => void;
+}
+
+function CalendarCell({
+  iso,
+  currentMonth,
+  isSelected,
+  isToday,
+  isDayOff,
+  hasModifiedHours,
+  hasException,
+  events,
+  onClick,
+  onDoubleClick,
+  showPopover,
+  popoverSide,
+  onPopoverClose,
+  onGoToDay,
+}: CellProps) {
+  const parts = iso.split('-').map(Number);
+  const dayNum = parts[2];
+  const isPadding = parts[1] - 1 !== currentMonth;
+
+  const maxPills = 3; // desktop
+  const visibleEvents = events.slice(0, maxPills);
+  const extraCount = events.length - maxPills;
+
+  let cellBg = 'bg-white';
+  if (isSelected) cellBg = 'bg-blue-600';
+  else if (isPadding) cellBg = 'bg-gray-50';
+  else if (isDayOff) cellBg = 'bg-gray-50';
+  else if (hasException) cellBg = 'bg-amber-50';
+
+  const borderClass = isToday && !isSelected
+    ? 'border-2 border-blue-500'
+    : 'border border-gray-150';
+
+  const dateNumClass = isSelected
+    ? 'text-white font-bold'
+    : isToday
+    ? 'text-blue-700 font-bold'
+    : isPadding || isDayOff
+    ? 'text-gray-400'
+    : 'text-gray-700';
+
+  return (
+    <div className="relative">
+      <div
+        className={`
+          relative h-[110px] md:h-[110px] sm:h-20 p-1.5 rounded-lg cursor-pointer transition-colors
+          ${cellBg} ${borderClass}
+          hover:ring-1 hover:ring-blue-300 hover:ring-offset-0
+        `}
+        onClick={onClick}
+        onDoubleClick={onDoubleClick}
+      >
+        {/* Date number */}
+        <span className={`block text-[11px] font-medium mb-1 ${dateNumClass}`}>
+          {dayNum}
+        </span>
+
+        {/* Modified hours clock badge */}
+        {hasModifiedHours && !isSelected && (
+          <div className="absolute top-1 right-1">
+            <Clock className="w-3 h-3 text-amber-500" />
+          </div>
+        )}
+
+        {/* Event pills */}
+        <div className="flex flex-col gap-0.5">
+          {visibleEvents.map((ev, i) => (
+            <EventPill key={i} event={ev} />
+          ))}
+          {extraCount > 0 && (
+            <div className="text-[10px] text-blue-600 font-medium pl-1">
+              +{extraCount} more
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Popover */}
+      {showPopover && events.length > 0 && (
+        <DayPopover
+          iso={iso}
+          events={events}
+          anchorSide={popoverSide}
+          onClose={onPopoverClose}
+          onGoToDay={onGoToDay}
+        />
+      )}
+    </div>
+  );
+}
+
+// ─── Monthly Totals Computation ───────────────────────────────────────────────
+
+interface MonthlyTotals {
+  driveMinutes: number;
+  driveMiles: number;
+}
+
+function computeMonthlyTotals(
+  year: number,
+  month: number,
+  visitsByDate: Record<string, Visit[]>
+): MonthlyTotals {
+  let totalMinutes = 0;
+  let totalMiles = 0;
+
+  const daysInMonth = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  for (let d = 1; d <= daysInMonth; d++) {
+    const iso = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    const visits = visitsByDate[iso] ?? [];
+    for (let i = 0; i < visits.length - 1; i++) {
+      const { minutes, miles } = mockDriveTime(visits[i], visits[i + 1]);
+      totalMinutes += minutes;
+      totalMiles += miles;
+    }
+  }
+
+  return { driveMinutes: totalMinutes, driveMiles: totalMiles };
+}
+
+// ─── Legend ───────────────────────────────────────────────────────────────────
+
+function LegendSwatch({ children, color }: { children: ReactNode; color: string }) {
+  return (
+    <div className="flex items-center gap-1.5">
+      <div className={`w-3 h-3 rounded-sm shrink-0 ${color}`} />
+      <span className="text-[11px] text-gray-600 whitespace-nowrap">{children}</span>
+    </div>
+  );
+}
+
+// ─── Main Modal Component ─────────────────────────────────────────────────────
+
+interface MonthCalendarModalProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  initialDate?: string;
+}
+
+export function MonthCalendarModal({ open, onOpenChange, initialDate }: MonthCalendarModalProps) {
+  const { state, dispatch } = useSchedule();
+
+  // Determine initial view month
+  const seed = initialDate ?? state.currentDate ?? TODAY_ISO;
+  const [seedY, seedM] = seed.split('-').map(Number);
+
+  const [viewYear, setViewYear] = useState(seedY);
+  const [viewMonth, setViewMonth] = useState(seedM - 1); // 0-indexed
+
+  // Sync view month when initialDate or open changes
+  useEffect(() => {
+    if (open) {
+      const anchor = initialDate ?? state.currentDate ?? TODAY_ISO;
+      const [y, m] = anchor.split('-').map(Number);
+      setViewYear(y);
+      setViewMonth(m - 1);
+    }
+  }, [open, initialDate, state.currentDate]);
+
+  const [selectedISO, setSelectedISO] = useState<string | null>(null);
+  const [popoverISO, setPopoverISO] = useState<string | null>(null);
+  const clickTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const cells = buildCalendarGrid(viewYear, viewMonth);
+
+  function prevMonth() {
+    if (viewMonth === 0) {
+      setViewMonth(11);
+      setViewYear(y => y - 1);
+    } else {
+      setViewMonth(m => m - 1);
+    }
+    setPopoverISO(null);
+  }
+
+  function nextMonth() {
+    if (viewMonth === 11) {
+      setViewMonth(0);
+      setViewYear(y => y + 1);
+    } else {
+      setViewMonth(m => m + 1);
+    }
+    setPopoverISO(null);
+  }
+
+  function goToToday() {
+    const [ty, tm] = TODAY_ISO.split('-').map(Number);
+    setViewYear(ty);
+    setViewMonth(tm - 1);
+    setSelectedISO(TODAY_ISO);
+    setPopoverISO(null);
+  }
+
+  const handleCellClick = useCallback((iso: string, events: CellEvent[]) => {
+    // Debounce to detect double-click
+    if (clickTimerRef.current) {
+      clearTimeout(clickTimerRef.current);
+      clickTimerRef.current = null;
+      // double-click: navigate
+      dispatch({ type: 'SET_CURRENT_DATE', date: iso });
+      onOpenChange(false);
+      return;
+    }
+    clickTimerRef.current = setTimeout(() => {
+      clickTimerRef.current = null;
+      setSelectedISO(iso);
+      if (events.length > 0) {
+        setPopoverISO(prev => prev === iso ? null : iso);
+      } else {
+        setPopoverISO(null);
+      }
+    }, 250);
+  }, [dispatch, onOpenChange]);
+
+  function handleGoToDay(iso: string) {
+    dispatch({ type: 'SET_CURRENT_DATE', date: iso });
+    onOpenChange(false);
+  }
+
+  const totals = computeMonthlyTotals(viewYear, viewMonth, state.visitsByDate);
+
+  // Determine popover side for each cell (right-most 2 columns → left)
+  function getPopoverSide(cellIndex: number): 'right' | 'left' {
+    const col = cellIndex % 7;
+    return col >= 5 ? 'left' : 'right';
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-[960px] w-[calc(100vw-2rem)] p-6">
+        <DialogTitle className="sr-only">Month Calendar</DialogTitle>
+
+        {/* ── Header row ──────────────────────────────────────────────────── */}
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center gap-2">
+            <button
+              onClick={prevMonth}
+              className="p-1.5 rounded-lg hover:bg-gray-100 transition-colors"
+              aria-label="Previous month"
+            >
+              <ChevronLeft className="w-4 h-4 text-gray-600" />
+            </button>
+            <h2 className="text-lg font-semibold text-gray-900 min-w-[160px] text-center">
+              {formatMonthYear(viewYear, viewMonth)}
+            </h2>
+            <button
+              onClick={nextMonth}
+              className="p-1.5 rounded-lg hover:bg-gray-100 transition-colors"
+              aria-label="Next month"
+            >
+              <ChevronRight className="w-4 h-4 text-gray-600" />
+            </button>
+          </div>
+          <button
+            onClick={goToToday}
+            className="text-sm text-blue-600 font-medium hover:text-blue-700 hover:underline"
+          >
+            Today
+          </button>
+        </div>
+
+        {/* ── Weekday header ───────────────────────────────────────────────── */}
+        <div className="grid grid-cols-7 gap-1 mb-1">
+          {WEEKDAY_LABELS.map(label => (
+            <div
+              key={label}
+              className="text-[10px] font-semibold uppercase tracking-wide text-gray-400 text-center py-1"
+            >
+              {label}
+            </div>
+          ))}
+        </div>
+
+        {/* ── Calendar grid ────────────────────────────────────────────────── */}
+        <div className="grid grid-cols-7 gap-1">
+          {cells.map((iso, idx) => {
+            const events = buildCellEvents(
+              iso,
+              state.visitsByDate[iso] ?? [],
+              state.scheduleExceptions
+            );
+            const dayKey = dayKeyFromDate(iso);
+            const isDayOff = !state.weeklySchedule[dayKey as keyof typeof state.weeklySchedule]?.enabled;
+            const hasModifiedHours = state.scheduleExceptions.some(
+              ex => ex.type === 'modified_hours' && iso >= ex.startDate && iso <= (ex.endDate ?? ex.startDate)
+            );
+            const hasException = state.scheduleExceptions.some(ex => {
+              if (ex.type === 'stop') return false;
+              return iso >= ex.startDate && iso <= (ex.endDate ?? ex.startDate);
+            });
+            return (
+              <CalendarCell
+                key={iso}
+                iso={iso}
+                currentMonth={viewMonth}
+                isSelected={selectedISO === iso}
+                isToday={iso === TODAY_ISO}
+                isDayOff={isDayOff}
+                hasModifiedHours={hasModifiedHours}
+                hasException={hasException}
+                events={events}
+                onClick={() => handleCellClick(iso, events)}
+                onDoubleClick={() => handleGoToDay(iso)}
+                showPopover={popoverISO === iso}
+                popoverSide={getPopoverSide(idx)}
+                onPopoverClose={() => setPopoverISO(null)}
+                onGoToDay={handleGoToDay}
+              />
+            );
+          })}
+        </div>
+
+        {/* ── Footer ───────────────────────────────────────────────────────── */}
+        <div className="flex items-center justify-between mt-4 pt-4 border-t border-gray-100 gap-4 flex-wrap">
+          {/* Legend */}
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <LegendSwatch color="bg-sky-100 border-l-2 border-sky-400">Patient Visit</LegendSwatch>
+            <LegendSwatch color="bg-amber-100 border-l-2 border-amber-400">Stop / Custom</LegendSwatch>
+            <LegendSwatch color="bg-gray-100 border-l-2 border-gray-400">Exception (PTO, Sick…)</LegendSwatch>
+            <div className="flex items-center gap-1.5">
+              <div className="w-3 h-3 rounded-sm shrink-0 border-2 border-blue-500 bg-white" />
+              <span className="text-[11px] text-gray-600">Today</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <div className="w-3 h-3 rounded-sm shrink-0 bg-blue-600" />
+              <span className="text-[11px] text-gray-600">Selected</span>
+            </div>
+          </div>
+
+          {/* Monthly Totals */}
+          <div className="flex items-center gap-6 bg-gray-50 rounded-xl px-4 py-2">
+            <div className="text-center">
+              <div className="text-[10px] uppercase tracking-wide text-gray-400 font-semibold">Drive Time</div>
+              <div className="text-sm font-bold text-gray-800 mt-0.5">{formatMinutes(totals.driveMinutes)}</div>
+            </div>
+            <div className="w-px h-8 bg-gray-200" />
+            <div className="text-center">
+              <div className="text-[10px] uppercase tracking-wide text-gray-400 font-semibold">Mileage</div>
+              <div className="text-sm font-bold text-gray-800 mt-0.5">{totals.driveMiles.toFixed(1)} mi</div>
+            </div>
+          </div>
+
+          {/* Close button */}
+          <button
+            onClick={() => onOpenChange(false)}
+            className="text-sm font-medium text-gray-600 hover:text-gray-900 bg-gray-100 hover:bg-gray-200 px-4 py-2 rounded-lg transition-colors"
+          >
+            Close
+          </button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
