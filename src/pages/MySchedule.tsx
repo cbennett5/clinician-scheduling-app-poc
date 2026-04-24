@@ -1,5 +1,6 @@
 import { PageHeader } from '@/components/schedule/PageHeader';
 import { SectionCard } from '@/components/schedule/SectionCard';
+import { VisitCard } from '@/components/schedule/VisitCard';
 import { AlertTriangle, Clock, CheckCircle, Calendar, FileText, CheckSquare } from 'lucide-react';
 import { useSchedule } from '@/state/scheduleStore';
 
@@ -36,7 +37,7 @@ export default function MySchedule() {
         tint="neutral"
         icon={<CheckCircle className="w-5 h-5" />}
       >
-        <div className="text-sm text-gray-600">{confirmed.length} visits today.</div>
+        {confirmed.map(v => <VisitCard key={v.id} visit={v} />)}
       </SectionCard>
 
       <SectionCard

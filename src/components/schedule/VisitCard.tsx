@@ -1,0 +1,38 @@
+import type { Visit } from '@/data/types';
+import { StatusPill } from './StatusPill';
+import { MapPin, Phone, MoreVertical, ChevronUp, ChevronDown } from 'lucide-react';
+
+export function VisitCard({ visit }: { visit: Visit }) {
+  const time = visit.startTime ? new Date(visit.startTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false }) : '—';
+  return (
+    <div className="bg-white border border-gray-200 rounded-xl p-4 shadow-sm">
+      <div className="flex items-start gap-3">
+        <div className="w-12 text-sm font-medium text-gray-900 tabular-nums">{time}</div>
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center justify-between gap-2 mb-1">
+            <h3 className="text-base font-semibold text-gray-900 truncate">{visit.patient.name}</h3>
+            <div className="flex items-center gap-2 shrink-0">
+              <StatusPill state={visit.state} />
+              <button className="p-1 hover:bg-gray-100 rounded"><MoreVertical className="w-4 h-4 text-gray-500" /></button>
+              <div className="flex flex-col">
+                <button className="p-0.5 hover:bg-gray-100 rounded"><ChevronUp className="w-3.5 h-3.5 text-gray-400" /></button>
+                <button className="p-0.5 hover:bg-gray-100 rounded"><ChevronDown className="w-3.5 h-3.5 text-gray-400" /></button>
+              </div>
+            </div>
+          </div>
+          <div className="text-xs text-gray-600 space-y-1">
+            <div className="flex items-center gap-1.5"><MapPin className="w-3 h-3" /> {visit.patient.address}</div>
+            <div className="flex items-center gap-1.5"><Phone className="w-3 h-3" /> {visit.patient.phone}</div>
+          </div>
+          <div className="flex items-center gap-2 mt-2">
+            <span className="bg-gray-100 text-gray-700 text-xs font-medium px-2 py-0.5 rounded">{visit.serviceCode}</span>
+            <span className="text-xs text-gray-500">{visit.durationMinutes} min</span>
+            {visit.buddyCodes.length > 0 && (
+              <span className="text-xs text-gray-500">· {visit.buddyCodes.length} required action{visit.buddyCodes.length !== 1 ? 's' : ''}</span>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
