@@ -13,10 +13,32 @@ import { VisitNotes } from './VisitNotes';
 import { phoneHref, addressHref } from '@/lib/contactHref';
 import { MapPin, Phone, MoreVertical, ChevronUp, ChevronDown } from 'lucide-react';
 import { useSchedule } from '@/state/scheduleStore';
+import { mockDriveTime } from '@/lib/driveTime';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
+
+function useDriveTimeWarning(visit: Visit): boolean {
+  const { state } = useSchedule();
+  const visits = state.todayVisits;
+  const idx = visits.findIndex(v => v.id === visit.id);
+  if (idx <= 0 || !visit.startTime) return false;
+  const prev = visits[idx - 1];
+  if (!prev.endTime || !visit.startTime) return false;
+
+  const parseHHMM = (iso: string) => {
+    const part = iso.includes('T') ? iso.split('T')[1].slice(0, 5) : iso;
+    const [h, m] = part.split(':').map(Number);
+    return h * 60 + m;
+  };
+
+  const gapMinutes = parseHHMM(visit.startTime) - parseHHMM(prev.endTime);
+  if (gapMinutes < 0) return false; // visits out of order or no gap
+  const needed = mockDriveTime(prev, visit).minutes;
+  return gapMinutes < needed;
+}
 
 export function VisitCard({ visit }: { visit: Visit }) {
   const { dispatch } = useSchedule();
+  const isTightSchedule = useDriveTimeWarning(visit);
   const [timeOpen, setTimeOpen] = useState(false);
   const [mileageOpen, setMileageOpen] = useState(false);
   const [missedOpen, setMissedOpen] = useState(false);
@@ -113,6 +135,11 @@ export function VisitCard({ visit }: { visit: Visit }) {
                 <strong className="font-semibold">{unattestedCount} required action{unattestedCount !== 1 ? 's' : ''} must be attested</strong> before this visit can be closed out. Expand "Required Actions" above to attest.
               </span>
             </div>
+          )}
+          {isTightSchedule && (
+            <p className="mt-1.5 text-xs text-amber-700">
+              ⚠ Tight schedule — drive time may exceed gap to previous visit.
+            </p>
           )}
           <VisitNotes visitId={visit.id} notes={visit.notes} />
           <button
