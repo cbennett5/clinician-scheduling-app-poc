@@ -1,17 +1,42 @@
 import { ChevronLeft, ChevronRight, Bell, Plus } from 'lucide-react';
+import { useSchedule } from '@/state/scheduleStore';
+
+const TODAY_ISO = '2026-04-21';
+
+function formatDate(dateISO: string): string {
+  const [y, m, d] = dateISO.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return dt.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
+}
 
 export function PageHeader() {
+  const { state, dispatch } = useSchedule();
+  const isToday = state.currentDate === TODAY_ISO;
   return (
     <div className="flex items-start justify-between mb-6">
       <div>
         <h1 className="text-2xl font-semibold text-gray-900">My Schedule</h1>
         <p className="text-sm text-gray-500 mt-1">Manage your daily visits and availability</p>
+        {!isToday && (
+          <button
+            onClick={() => dispatch({ type: 'SET_CURRENT_DATE', date: TODAY_ISO })}
+            className="text-xs text-blue-600 hover:underline mt-1"
+          >← Back to Today</button>
+        )}
       </div>
       <div className="flex items-center gap-3">
         <div className="flex items-center gap-2 bg-white border border-gray-200 rounded-lg px-3 py-1.5">
-          <button className="p-1 hover:bg-gray-100 rounded"><ChevronLeft className="w-4 h-4" /></button>
-          <span className="text-sm font-medium">Tue, Apr 21</span>
-          <button className="p-1 hover:bg-gray-100 rounded"><ChevronRight className="w-4 h-4" /></button>
+          <button
+            onClick={() => dispatch({ type: 'GO_TO_RELATIVE_DAY', offset: -1 })}
+            className="p-1 hover:bg-gray-100 rounded"
+            aria-label="Previous day"
+          ><ChevronLeft className="w-4 h-4" /></button>
+          <span className="text-sm font-medium tabular-nums">{formatDate(state.currentDate)}</span>
+          <button
+            onClick={() => dispatch({ type: 'GO_TO_RELATIVE_DAY', offset: 1 })}
+            className="p-1 hover:bg-gray-100 rounded"
+            aria-label="Next day"
+          ><ChevronRight className="w-4 h-4" /></button>
         </div>
         <button className="p-2 hover:bg-gray-100 rounded-lg"><Bell className="w-5 h-5 text-gray-600" /></button>
         <button className="bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg flex items-center gap-2">

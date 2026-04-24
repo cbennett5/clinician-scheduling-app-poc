@@ -31,7 +31,7 @@ const p = (id: string, name: string, address: string, phone: string, extra: Part
   ...extra,
 });
 
-export const todayVisits: Visit[] = [
+const todayVisits: Visit[] = [
   {
     id: 'v1',
     patient: p('pt1', 'Margaret Chen', '2145 N 9th St, Midlothian, TX 76065', '(469) 555-0142'),
@@ -118,6 +118,66 @@ export const todayVisits: Visit[] = [
     buddyCodes: [buddy('SN-LAB', 'Lab draw', 'Lab draw due')],
   },
 ];
+
+const TOMORROW = '2026-04-22';
+
+const tomorrowVisits: Visit[] = [
+  {
+    id: 'tw1',
+    patient: p('ptt1', 'Beatrice Holloway', '912 Heritage Pkwy, Midlothian, TX 76065', '(469) 555-0801'),
+    serviceCode: 'SN11', durationMinutes: 45,
+    startTime: `${TOMORROW}T08:00`, endTime: `${TOMORROW}T08:45`,
+    state: 'scheduled',
+    buddyCodes: [buddy('SN-WNDMEAS', 'Wound measurements', 'Measure wound dimensions'), buddy('SN-WEIGHT', 'Weight', 'Daily weight')],
+  },
+  {
+    id: 'tw2',
+    patient: p('ptt2', 'Marcus Aldridge', '4501 Plainview Rd, Midlothian, TX 76065', '(469) 555-0823'),
+    serviceCode: 'SN11', durationMinutes: 30,
+    startTime: `${TOMORROW}T09:15`, endTime: `${TOMORROW}T09:45`,
+    state: 'scheduled',
+    buddyCodes: [buddy('SN-INJECT', 'Injection', 'Insulin injection')],
+  },
+  {
+    id: 'tw3',
+    patient: p('ptt3', 'Patricia Sweetwater', '3208 Sky Lake Dr, Midlothian, TX 76065', '(469) 555-0834'),
+    serviceCode: 'SN11', durationMinutes: 45,
+    startTime: `${TOMORROW}T10:30`, endTime: `${TOMORROW}T11:15`,
+    state: 'scheduled',
+    buddyCodes: [buddy('SN-CATH', 'Catheter change', 'Indwelling catheter change due')],
+  },
+  {
+    id: 'tw4',
+    patient: p('ptt4', 'Charles Vance', '1872 Oakridge Ln, Midlothian, TX 76065', '(972) 555-0845'),
+    serviceCode: 'SN11', durationMinutes: 30,
+    startTime: `${TOMORROW}T13:00`, endTime: `${TOMORROW}T13:30`,
+    state: 'scheduled',
+    buddyCodes: [],
+  },
+  {
+    id: 'tw5',
+    patient: p('ptt5', 'Naomi Brentwood', '5901 Falcon Ridge Way, Midlothian, TX 76065', '(972) 555-0856'),
+    serviceCode: 'SN11', durationMinutes: 45,
+    startTime: `${TOMORROW}T14:15`, endTime: `${TOMORROW}T15:00`,
+    state: 'scheduled',
+    buddyCodes: [buddy('SN-LAB', 'Lab draw', 'Routine lab draw'), buddy('SN-NOMNC', 'NOMNC reminder', 'Provide NOMNC notice')],
+  },
+  {
+    id: 'tw6',
+    patient: p('ptt6', 'Eli Whitfield', '7244 Mockingbird Trail, Midlothian, TX 76065', '(972) 555-0867'),
+    serviceCode: 'SN11', durationMinutes: 30,
+    startTime: `${TOMORROW}T15:45`, endTime: `${TOMORROW}T16:15`,
+    state: 'scheduled',
+    buddyCodes: [buddy('SN-WEIGHT', 'Weight', 'Weight & vitals')],
+  },
+];
+
+export const visitsByDate: Record<string, Visit[]> = {
+  [TODAY]: todayVisits,
+  [TOMORROW]: tomorrowVisits,
+};
+
+export const DEFAULT_DATE = TODAY;
 
 export const unconfirmedVisits: Visit[] = [
   {

@@ -1,23 +1,50 @@
 import { createContext, useContext, useReducer } from 'react';
 import type { ReactNode, Dispatch } from 'react';
 import type { Visit, LifecycleState, ConfirmationMethod } from '@/data/types';
-import { todayVisits, unconfirmedVisits, pullableFutureVisits, needsAttentionVisits, qaRejectionVisits } from '@/data/mockData';
+import { visitsByDate, DEFAULT_DATE, unconfirmedVisits, pullableFutureVisits, needsAttentionVisits, qaRejectionVisits } from '@/data/mockData';
+
+export interface ClinicianDay {
+  startTime?: string; // ISO with time, in local clock — e.g. "2026-04-21T08:14"
+  endTime?: string;
+}
 
 export interface ScheduleState {
-  todayVisits: Visit[];
+  visitsByDate: Record<string, Visit[]>;
+  currentDate: string;
+  todayVisits: Visit[]; // derived: === visitsByDate[currentDate] ?? []
+  clinicianDays: Record<string, ClinicianDay>;
   unconfirmedVisits: Visit[];
   pullableFutureVisits: Visit[];
   needsAttentionVisits: Visit[];
   qaRejectionVisits: Visit[];
+  clinicianFirstName: string;
 }
 
 export const initialState: ScheduleState = {
-  todayVisits,
+  visitsByDate,
+  currentDate: DEFAULT_DATE,
+  todayVisits: visitsByDate[DEFAULT_DATE] ?? [],
+  clinicianDays: {},
   unconfirmedVisits,
   pullableFutureVisits,
   needsAttentionVisits,
   qaRejectionVisits,
+  clinicianFirstName: 'Sarah',
 };
+
+const recomputeToday = (state: ScheduleState): ScheduleState => ({
+  ...state,
+  todayVisits: state.visitsByDate[state.currentDate] ?? [],
+});
+
+// Add an iso date helper for arithmetic without timezones tripping us up.
+function addDaysISO(dateISO: string, days: number): string {
+  const [y, m, d] = dateISO.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  dt.setUTCDate(dt.getUTCDate() + days);
+  return dt.toISOString().slice(0, 10);
+}
+export { addDaysISO };
 
 export type ScheduleAction =
   | { type: 'ACCEPT_VISIT'; visitId: string }
@@ -39,7 +66,13 @@ export type ScheduleAction =
   | { type: 'PULL_TO_TODAY'; visitId: string }
   | { type: 'SET_MILEAGE'; visitId: string; mileage: Visit['mileage'] }
   | { type: 'SET_DURATION'; visitId: string; durationMinutes: number }
-  | { type: 'SET_NOTES'; visitId: string; notes: string };
+  | { type: 'SET_NOTES'; visitId: string; notes: string }
+  | { type: 'SET_CURRENT_DATE'; date: string }
+  | { type: 'GO_TO_RELATIVE_DAY'; offset: number }
+  | { type: 'START_DAY'; date: string; startTime: string }
+  | { type: 'EDIT_DAY_START_TIME'; date: string; startTime: string }
+  | { type: 'END_DAY'; date: string; endTime: string }
+  | { type: 'RESUME_DAY'; date: string };
 
 const FORWARD: Record<LifecycleState, LifecycleState | null> = {
   unscheduled: 'scheduled',
@@ -67,14 +100,18 @@ const BACKWARD: Record<LifecycleState, LifecycleState | null> = {
 
 const updateVisit = (state: ScheduleState, visitId: string, fn: (v: Visit) => Visit): ScheduleState => {
   const update = (visits: Visit[]) => visits.map(v => v.id === visitId ? fn(v) : v);
-  return {
+  const nextVisitsByDate: Record<string, Visit[]> = {};
+  for (const date of Object.keys(state.visitsByDate)) {
+    nextVisitsByDate[date] = update(state.visitsByDate[date]);
+  }
+  return recomputeToday({
     ...state,
-    todayVisits: update(state.todayVisits),
+    visitsByDate: nextVisitsByDate,
     unconfirmedVisits: update(state.unconfirmedVisits),
     pullableFutureVisits: update(state.pullableFutureVisits),
     needsAttentionVisits: update(state.needsAttentionVisits),
     qaRejectionVisits: update(state.qaRejectionVisits),
-  };
+  });
 };
 
 export const scheduleReducer = (state: ScheduleState, action: ScheduleAction): ScheduleState => {
@@ -82,11 +119,15 @@ export const scheduleReducer = (state: ScheduleState, action: ScheduleAction): S
     case 'ACCEPT_VISIT': {
       const visit = state.unconfirmedVisits.find(v => v.id === action.visitId);
       if (!visit) return state;
-      return {
+      const accepted = { ...visit, state: 'unscheduled' as const, isUnconfirmed: false };
+      return recomputeToday({
         ...state,
         unconfirmedVisits: state.unconfirmedVisits.filter(v => v.id !== action.visitId),
-        todayVisits: [...state.todayVisits, { ...visit, state: 'unscheduled', isUnconfirmed: false }],
-      };
+        visitsByDate: {
+          ...state.visitsByDate,
+          [state.currentDate]: [...(state.visitsByDate[state.currentDate] ?? []), accepted],
+        },
+      });
     }
     case 'DECLINE_VISIT':
       return {
@@ -146,23 +187,55 @@ export const scheduleReducer = (state: ScheduleState, action: ScheduleAction): S
         ),
       }));
     case 'REORDER_VISIT': {
-      const idx = state.todayVisits.findIndex(v => v.id === action.visitId);
+      const dayVisits = state.visitsByDate[state.currentDate] ?? [];
+      const idx = dayVisits.findIndex(v => v.id === action.visitId);
       if (idx < 0) return state;
       const target = action.direction === 'up' ? idx - 1 : idx + 1;
-      if (target < 0 || target >= state.todayVisits.length) return state;
-      const next = [...state.todayVisits];
+      if (target < 0 || target >= dayVisits.length) return state;
+      const next = [...dayVisits];
       [next[idx], next[target]] = [next[target], next[idx]];
-      return { ...state, todayVisits: next };
+      return recomputeToday({
+        ...state,
+        visitsByDate: { ...state.visitsByDate, [state.currentDate]: next },
+      });
     }
     case 'PULL_TO_TODAY': {
       const visit = state.pullableFutureVisits.find(v => v.id === action.visitId);
       if (!visit) return state;
-      return {
+      const pulled = { ...visit, state: 'unscheduled' as const, isPullableFromDate: undefined };
+      return recomputeToday({
         ...state,
         pullableFutureVisits: state.pullableFutureVisits.filter(v => v.id !== action.visitId),
-        todayVisits: [...state.todayVisits, { ...visit, state: 'unscheduled', isPullableFromDate: undefined }],
-      };
+        visitsByDate: {
+          ...state.visitsByDate,
+          [state.currentDate]: [...(state.visitsByDate[state.currentDate] ?? []), pulled],
+        },
+      });
     }
+    case 'SET_CURRENT_DATE':
+      return recomputeToday({ ...state, currentDate: action.date });
+    case 'GO_TO_RELATIVE_DAY':
+      return recomputeToday({ ...state, currentDate: addDaysISO(state.currentDate, action.offset) });
+    case 'START_DAY':
+      return {
+        ...state,
+        clinicianDays: { ...state.clinicianDays, [action.date]: { ...state.clinicianDays[action.date], startTime: action.startTime } },
+      };
+    case 'EDIT_DAY_START_TIME':
+      return {
+        ...state,
+        clinicianDays: { ...state.clinicianDays, [action.date]: { ...state.clinicianDays[action.date], startTime: action.startTime } },
+      };
+    case 'END_DAY':
+      return {
+        ...state,
+        clinicianDays: { ...state.clinicianDays, [action.date]: { ...state.clinicianDays[action.date], endTime: action.endTime } },
+      };
+    case 'RESUME_DAY':
+      return {
+        ...state,
+        clinicianDays: { ...state.clinicianDays, [action.date]: { ...state.clinicianDays[action.date], endTime: undefined } },
+      };
     case 'SET_MILEAGE':
       return updateVisit(state, action.visitId, v => ({ ...v, mileage: action.mileage }));
     case 'SET_NOTES':
