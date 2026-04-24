@@ -1,6 +1,7 @@
 import { PageHeader } from '@/components/schedule/PageHeader';
 import { SectionCard } from '@/components/schedule/SectionCard';
 import { VisitCard } from '@/components/schedule/VisitCard';
+import { UnconfirmedSection } from '@/components/schedule/UnconfirmedSection';
 import { AlertTriangle, Clock, CheckCircle, Calendar, FileText, CheckSquare } from 'lucide-react';
 import { useSchedule } from '@/state/scheduleStore';
 
@@ -22,14 +23,16 @@ export default function MySchedule() {
         <div className="text-sm text-gray-600">Items will render here in the next task.</div>
       </SectionCard>
 
-      <SectionCard
-        title="Unconfirmed Appointments Need Review"
-        count={state.unconfirmedVisits.length}
-        tint="amber"
-        icon={<Clock className="w-5 h-5" />}
-      >
-        <div className="text-sm text-gray-600">Cards will render here in the next task.</div>
-      </SectionCard>
+      {state.unconfirmedVisits.length > 0 && (
+        <SectionCard
+          title="Unconfirmed Appointments Need Review"
+          count={state.unconfirmedVisits.length}
+          tint="amber"
+          icon={<Clock className="w-5 h-5" />}
+        >
+          <UnconfirmedSection />
+        </SectionCard>
+      )}
 
       <SectionCard
         title="Confirmed Schedule"
