@@ -1,10 +1,46 @@
+import { BrowserRouter, Routes, Route, NavLink, Navigate } from 'react-router-dom';
+import { ScheduleProvider } from '@/state/scheduleStore';
+import MySchedule from '@/pages/MySchedule';
+import OnboardingStub from '@/pages/OnboardingStub';
+import ProfileStub from '@/pages/ProfileStub';
+
+function Sidebar() {
+  const link = (to: string, label: string) => (
+    <NavLink
+      to={to}
+      className={({ isActive }) =>
+        `block px-4 py-2 rounded-lg text-sm ${isActive ? 'bg-blue-50 text-blue-700 font-medium' : 'text-gray-700 hover:bg-gray-100'}`
+      }
+    >
+      {label}
+    </NavLink>
+  );
+  return (
+    <aside className="w-56 border-r border-gray-200 bg-white p-4 flex flex-col gap-1">
+      <div className="text-xs uppercase tracking-wide text-gray-400 px-4 mb-2">Adaptive · Charting</div>
+      {link('/schedule', 'My Schedule')}
+      {link('/onboarding', 'Onboarding')}
+      {link('/profile', 'Clinician Profile')}
+    </aside>
+  );
+}
+
 export default function App() {
   return (
-    <div className="min-h-full flex items-center justify-center">
-      <div className="text-center">
-        <h1 className="text-2xl font-semibold">Clinician Scheduling POC</h1>
-        <p className="text-gray-500 mt-2">Scaffolded. My Schedule coming next.</p>
-      </div>
-    </div>
+    <ScheduleProvider>
+      <BrowserRouter>
+        <div className="flex h-full">
+          <Sidebar />
+          <main className="flex-1 overflow-auto">
+            <Routes>
+              <Route path="/" element={<Navigate to="/schedule" replace />} />
+              <Route path="/schedule" element={<MySchedule />} />
+              <Route path="/onboarding" element={<OnboardingStub />} />
+              <Route path="/profile" element={<ProfileStub />} />
+            </Routes>
+          </main>
+        </div>
+      </BrowserRouter>
+    </ScheduleProvider>
   );
 }
