@@ -5,8 +5,8 @@ const ORDER: { state: LifecycleState; label: string; classes: string }[] = [
   { state: 'confirmed',         label: 'Confirmed',    classes: 'bg-blue-100 text-blue-700' },
   { state: 'en_route',          label: 'En Route',     classes: 'bg-amber-100 text-amber-800' },
   { state: 'in_progress',       label: 'In Progress',  classes: 'bg-green-100 text-green-700 animate-pulse' },
-  { state: 'completed_no_docs', label: 'Docs Pending', classes: 'bg-orange-100 text-orange-700' },
-  { state: 'completed',         label: 'Completed',    classes: 'bg-emerald-100 text-emerald-700' },
+  { state: 'completed_no_docs', label: 'Docs Incomplete', classes: 'bg-orange-100 text-orange-700' },
+  { state: 'completed',         label: 'Completed (Docs)', classes: 'bg-emerald-100 text-emerald-700' },
   { state: 'missed',            label: 'Missed',       classes: 'bg-rose-100 text-rose-700' },
   { state: 'canceled',          label: 'Canceled',     classes: 'bg-gray-200 text-gray-600' },
 ];
