@@ -4,6 +4,8 @@ import MySchedule from '@/pages/MySchedule';
 import OnboardingFlow from '@/pages/OnboardingFlow';
 import ProfileWeeklySchedule from '@/pages/ProfileWeeklySchedule';
 import SkillsPage from '@/pages/SkillsPage';
+import ServiceAreaPage from '@/pages/ServiceAreaPage';
+import VisitRestrictionsPage from '@/pages/VisitRestrictionsPage';
 
 function Sidebar() {
   const link = (to: string, label: string) => (
@@ -24,6 +26,8 @@ function Sidebar() {
       <div className="text-[10px] uppercase tracking-wide text-gray-400 px-4 pt-3 pb-1 mt-2">Profile</div>
       {link('/profile', 'Weekly Schedule')}
       {link('/skills', 'Skills & Certifications')}
+      {link('/service-area', 'Service Area')}
+      {link('/visit-restrictions', 'Visit Restrictions')}
     </aside>
   );
 }
@@ -41,6 +45,8 @@ export default function App() {
               <Route path="/onboarding" element={<OnboardingFlow />} />
               <Route path="/profile" element={<ProfileWeeklySchedule />} />
               <Route path="/skills" element={<SkillsPage />} />
+              <Route path="/service-area" element={<ServiceAreaPage />} />
+              <Route path="/visit-restrictions" element={<VisitRestrictionsPage />} />
             </Routes>
           </main>
         </div>
