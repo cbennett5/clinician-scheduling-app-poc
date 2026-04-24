@@ -1,3 +1,70 @@
+import { PageHeader } from '@/components/schedule/PageHeader';
+import { SectionCard } from '@/components/schedule/SectionCard';
+import { AlertTriangle, Clock, CheckCircle, Calendar, FileText, CheckSquare } from 'lucide-react';
+import { useSchedule } from '@/state/scheduleStore';
+
 export default function MySchedule() {
-  return <div className="p-6"><h1 className="text-2xl font-semibold">My Schedule</h1></div>;
+  const { state } = useSchedule();
+  const confirmed = state.todayVisits;
+  const closed = confirmed.filter(v => v.state === 'completed');
+  const needsDocs = confirmed.filter(v => v.state === 'completed_no_docs');
+
+  return (
+    <div className="max-w-6xl mx-auto p-6">
+      <PageHeader />
+      <SectionCard
+        title="Needs Your Attention"
+        subtitle={`${state.needsAttentionVisits.length} overdue · ${state.qaRejectionVisits.length} QA rejections`}
+        tint="red"
+        icon={<AlertTriangle className="w-5 h-5" />}
+      >
+        <div className="text-sm text-gray-600">Items will render here in the next task.</div>
+      </SectionCard>
+
+      <SectionCard
+        title="Unconfirmed Appointments Need Review"
+        count={state.unconfirmedVisits.length}
+        tint="amber"
+        icon={<Clock className="w-5 h-5" />}
+      >
+        <div className="text-sm text-gray-600">Cards will render here in the next task.</div>
+      </SectionCard>
+
+      <SectionCard
+        title="Confirmed Schedule"
+        count={confirmed.length}
+        tint="neutral"
+        icon={<CheckCircle className="w-5 h-5" />}
+      >
+        <div className="text-sm text-gray-600">{confirmed.length} visits today.</div>
+      </SectionCard>
+
+      <SectionCard
+        title="Pullable Future Appointments"
+        count={state.pullableFutureVisits.length}
+        tint="blue"
+        icon={<Calendar className="w-5 h-5" />}
+      >
+        <div className="text-sm text-gray-600">{state.pullableFutureVisits.length} potential visits.</div>
+      </SectionCard>
+
+      <SectionCard
+        title="Visits That Need Documentation"
+        count={needsDocs.length}
+        tint="yellow"
+        icon={<FileText className="w-5 h-5" />}
+      >
+        <div className="text-sm text-gray-600">{needsDocs.length} visits awaiting documentation.</div>
+      </SectionCard>
+
+      <SectionCard
+        title="Visits Closed"
+        count={closed.length}
+        tint="green"
+        icon={<CheckSquare className="w-5 h-5" />}
+      >
+        <div className="text-sm text-gray-600">{closed.length} visits closed.</div>
+      </SectionCard>
+    </div>
+  );
 }
