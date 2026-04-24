@@ -2,6 +2,8 @@ import { PageHeader } from '@/components/schedule/PageHeader';
 import { SectionCard } from '@/components/schedule/SectionCard';
 import { VisitCard } from '@/components/schedule/VisitCard';
 import { UnconfirmedSection } from '@/components/schedule/UnconfirmedSection';
+import { DriveTimeChip } from '@/components/schedule/DriveTimeChip';
+import { mockDriveTime } from '@/lib/driveTime';
 import { AlertTriangle, Clock, CheckCircle, Calendar, FileText, CheckSquare } from 'lucide-react';
 import { useSchedule } from '@/state/scheduleStore';
 
@@ -40,7 +42,15 @@ export default function MySchedule() {
         tint="neutral"
         icon={<CheckCircle className="w-5 h-5" />}
       >
-        {confirmed.map(v => <VisitCard key={v.id} visit={v} />)}
+        {confirmed.map((v, i) => (
+          <div key={v.id}>
+            <VisitCard visit={v} />
+            {i < confirmed.length - 1 && (() => {
+              const dt = mockDriveTime(v, confirmed[i + 1]);
+              return <DriveTimeChip minutes={dt.minutes} miles={dt.miles} />;
+            })()}
+          </div>
+        ))}
       </SectionCard>
 
       <SectionCard
