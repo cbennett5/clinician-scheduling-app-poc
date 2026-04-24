@@ -8,6 +8,20 @@ export interface ClinicianDay {
   endTime?: string;
 }
 
+export type DayKey = 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun';
+export type EmploymentType = 'full_time' | 'part_time';
+
+export interface DaySchedule {
+  enabled: boolean;
+  start: string;   // "HH:MM"
+  end: string;     // "HH:MM"
+  points: number;  // integer
+  dailyTarget?: number;  // distinct from points; what they aim to complete
+  onCallAvailable?: boolean;  // for Sat/Sun
+}
+
+export type WeeklySchedule = Record<DayKey, DaySchedule>;
+
 export interface ScheduleState {
   visitsByDate: Record<string, Visit[]>;
   currentDate: string;
@@ -18,7 +32,29 @@ export interface ScheduleState {
   needsAttentionVisits: Visit[];
   qaRejectionVisits: Visit[];
   clinicianFirstName: string;
+  employmentType: EmploymentType;
+  weeklySchedule: WeeklySchedule;
+  branchId?: string;
+  podId?: string;
+  onboardingComplete: boolean;
 }
+
+const defaultWeekdaySchedule = (enabled: boolean): DaySchedule => ({
+  enabled,
+  start: enabled ? '08:00' : '',
+  end: enabled ? '17:00' : '',
+  points: enabled ? 7 : 0,
+});
+
+const defaultWeeklySchedule: WeeklySchedule = {
+  mon: defaultWeekdaySchedule(true),
+  tue: defaultWeekdaySchedule(true),
+  wed: defaultWeekdaySchedule(true),
+  thu: defaultWeekdaySchedule(true),
+  fri: defaultWeekdaySchedule(true),
+  sat: { enabled: false, start: '', end: '', points: 0, onCallAvailable: false },
+  sun: { enabled: false, start: '', end: '', points: 0, onCallAvailable: false },
+};
 
 export const initialState: ScheduleState = {
   visitsByDate,
@@ -30,6 +66,9 @@ export const initialState: ScheduleState = {
   needsAttentionVisits,
   qaRejectionVisits,
   clinicianFirstName: 'Sarah',
+  employmentType: 'full_time',
+  weeklySchedule: defaultWeeklySchedule,
+  onboardingComplete: false,
 };
 
 const recomputeToday = (state: ScheduleState): ScheduleState => ({
@@ -72,7 +111,12 @@ export type ScheduleAction =
   | { type: 'START_DAY'; date: string; startTime: string }
   | { type: 'EDIT_DAY_START_TIME'; date: string; startTime: string }
   | { type: 'END_DAY'; date: string; endTime: string }
-  | { type: 'RESUME_DAY'; date: string };
+  | { type: 'RESUME_DAY'; date: string }
+  | { type: 'UPDATE_DAY_SCHEDULE'; day: DayKey; patch: Partial<DaySchedule> }
+  | { type: 'SET_EMPLOYMENT_TYPE'; employmentType: EmploymentType }
+  | { type: 'SET_SERVICE_AREA'; branchId: string; podId: string }
+  | { type: 'COMPLETE_ONBOARDING' }
+  | { type: 'RESET_ONBOARDING' };
 
 const FORWARD: Record<LifecycleState, LifecycleState | null> = {
   unscheduled: 'scheduled',
@@ -236,6 +280,22 @@ export const scheduleReducer = (state: ScheduleState, action: ScheduleAction): S
         ...state,
         clinicianDays: { ...state.clinicianDays, [action.date]: { ...state.clinicianDays[action.date], endTime: undefined } },
       };
+    case 'UPDATE_DAY_SCHEDULE':
+      return {
+        ...state,
+        weeklySchedule: {
+          ...state.weeklySchedule,
+          [action.day]: { ...state.weeklySchedule[action.day], ...action.patch },
+        },
+      };
+    case 'SET_EMPLOYMENT_TYPE':
+      return { ...state, employmentType: action.employmentType };
+    case 'SET_SERVICE_AREA':
+      return { ...state, branchId: action.branchId, podId: action.podId };
+    case 'COMPLETE_ONBOARDING':
+      return { ...state, onboardingComplete: true };
+    case 'RESET_ONBOARDING':
+      return { ...state, onboardingComplete: false };
     case 'SET_MILEAGE':
       return updateVisit(state, action.visitId, v => ({ ...v, mileage: action.mileage }));
     case 'SET_NOTES':
