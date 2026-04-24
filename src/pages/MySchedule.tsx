@@ -11,7 +11,7 @@ import { RightHandPanel } from '@/components/schedule/RightHandPanel';
 import { StartMyDayBanner } from '@/components/schedule/StartMyDayBanner';
 import { mockDriveTime } from '@/lib/driveTime';
 import { DayTotalsCard } from '@/components/schedule/DayTotalsCard';
-import { AlertTriangle, Clock, CheckCircle, Calendar, FileText, CheckSquare } from 'lucide-react';
+import { AlertTriangle, Clock, CheckCircle, ArrowLeftToLine, FileText, CheckSquare } from 'lucide-react';
 import { useSchedule } from '@/state/scheduleStore';
 
 export default function MySchedule() {
@@ -67,10 +67,10 @@ export default function MySchedule() {
 
           {state.pullableFutureVisits.length > 0 && (
             <SectionCard
-              title="Pullable Future Appointments"
+              title="Earlier Slots Available"
               count={state.pullableFutureVisits.length}
               tint="blue"
-              icon={<Calendar className="w-5 h-5" />}
+              icon={<ArrowLeftToLine className="w-5 h-5" />}
             >
               <PullableFutureSection />
             </SectionCard>
