@@ -24,6 +24,9 @@ export function VisitCard({ visit }: { visit: Visit }) {
   const canClearTime = visit.state === 'scheduled';
   const time = visit.startTime ? new Date(visit.startTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false }) : '—';
 
+  const unattestedCount = visit.buddyCodes.filter(c => !c.attested).length;
+  const blockedFromCloseout = visit.state === 'completed_no_docs' && unattestedCount > 0;
+
   const handleAction = () => {
     switch (visit.state) {
       case 'scheduled':         setConfirmOpen(true); return;
@@ -47,7 +50,12 @@ export function VisitCard({ visit }: { visit: Visit }) {
             <h3 className="text-base font-semibold text-gray-900 truncate">{visit.patient.name}</h3>
             <div className="flex items-center gap-2 shrink-0">
               <StatusPill state={visit.state} />
-              <LifecycleActionButton state={visit.state} onClick={handleAction} />
+              <LifecycleActionButton
+                state={visit.state}
+                onClick={handleAction}
+                disabled={blockedFromCloseout}
+                disabledReason={blockedFromCloseout ? `Attest ${unattestedCount} required action${unattestedCount !== 1 ? 's' : ''} before closing out` : undefined}
+              />
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <button className="p-1 hover:bg-gray-100 rounded"><MoreVertical className="w-4 h-4 text-gray-500" /></button>
