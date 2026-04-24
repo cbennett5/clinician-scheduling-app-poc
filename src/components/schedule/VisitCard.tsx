@@ -4,14 +4,24 @@ import { StatusPill } from './StatusPill';
 import { LifecycleActionButton } from './LifecycleActionButton';
 import { ConfirmWithPatientModal } from '@/components/modals/ConfirmWithPatientModal';
 import { TimeAssignmentModal } from '@/components/modals/TimeAssignmentModal';
+import { MileageModal } from '@/components/modals/MileageModal';
+import { MarkMissedModal } from '@/components/modals/MarkMissedModal';
+import { CancelVisitModal } from '@/components/modals/CancelVisitModal';
 import { RequiredActions } from './RequiredActions';
 import { MapPin, Phone, MoreVertical, ChevronUp, ChevronDown } from 'lucide-react';
 import { useSchedule } from '@/state/scheduleStore';
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 
 export function VisitCard({ visit }: { visit: Visit }) {
   const { dispatch } = useSchedule();
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [timeOpen, setTimeOpen] = useState(false);
+  const [mileageOpen, setMileageOpen] = useState(false);
+  const [missedOpen, setMissedOpen] = useState(false);
+  const [cancelOpen, setCancelOpen] = useState(false);
+
+  const canRevert = visit.state !== 'scheduled' && visit.state !== 'unscheduled' && visit.state !== 'missed' && visit.state !== 'canceled';
+  const canClearTime = visit.state === 'scheduled';
   const time = visit.startTime ? new Date(visit.startTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false }) : '—';
 
   const handleAction = () => {
@@ -38,7 +48,25 @@ export function VisitCard({ visit }: { visit: Visit }) {
             <div className="flex items-center gap-2 shrink-0">
               <StatusPill state={visit.state} />
               <LifecycleActionButton state={visit.state} onClick={handleAction} />
-              <button className="p-1 hover:bg-gray-100 rounded"><MoreVertical className="w-4 h-4 text-gray-500" /></button>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button className="p-1 hover:bg-gray-100 rounded"><MoreVertical className="w-4 h-4 text-gray-500" /></button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem onSelect={() => setMileageOpen(true)}>Mileage/Drive</DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => setMissedOpen(true)}>Mark as Missed</DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => setCancelOpen(true)}>Mark as Canceled</DropdownMenuItem>
+                  {canRevert && (
+                    <>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem onSelect={() => dispatch({ type: 'REVERT_STATE', visitId: visit.id })}>Revert status</DropdownMenuItem>
+                    </>
+                  )}
+                  {canClearTime && (
+                    <DropdownMenuItem onSelect={() => dispatch({ type: 'CLEAR_TIME', visitId: visit.id })}>Clear time assignment</DropdownMenuItem>
+                  )}
+                </DropdownMenuContent>
+              </DropdownMenu>
               <div className="flex flex-col">
                 <button
                   onClick={() => dispatch({ type: 'REORDER_VISIT', visitId: visit.id, direction: 'up' })}
@@ -67,6 +95,9 @@ export function VisitCard({ visit }: { visit: Visit }) {
       </div>
       <ConfirmWithPatientModal open={confirmOpen} onOpenChange={setConfirmOpen} visitId={visit.id} />
       <TimeAssignmentModal open={timeOpen} onOpenChange={setTimeOpen} visit={visit} />
+      <MileageModal open={mileageOpen} onOpenChange={setMileageOpen} visitId={visit.id} />
+      <MarkMissedModal open={missedOpen} onOpenChange={setMissedOpen} visitId={visit.id} />
+      <CancelVisitModal open={cancelOpen} onOpenChange={setCancelOpen} visitId={visit.id} />
     </div>
   );
 }
