@@ -85,6 +85,7 @@ function MobileMenuSheet({ open, onClose, onOpenCalendar }: { open: boolean; onC
         >
           <CalendarDays className="w-3.5 h-3.5 shrink-0" /> Calendar
         </button>
+        {item('/stats', 'Clinician Stats')}
         {item('/onboarding', 'Onboarding')}
         <div className="text-[10px] uppercase tracking-wide text-gray-400 px-4 pt-3 pb-1 mt-2">Profile</div>
         {item('/profile', 'Weekly Schedule')}
@@ -119,6 +120,7 @@ function AppInner() {
           <Route path="/skills" element={<SkillsPage />} />
           <Route path="/service-area" element={<ServiceAreaPage />} />
           <Route path="/visit-restrictions" element={<VisitRestrictionsPage />} />
+          <Route path="/stats" element={<ClinicianStatsPage />} />
         </Routes>
       </main>
       <MonthCalendarModal open={calendarOpen} onOpenChange={setCalendarOpen} />

@@ -140,9 +140,19 @@ export function RightHandPanel() {
   useEffect(() => {
     const onMove = (e: MouseEvent) => {
       if (!draggingRef.current) return;
-      // RHS panel — dragging LEFT increases width (the handle is on the panel's LEFT edge).
+      // RHS panel — dragging LEFT (away from the right edge) increases width;
+      // dragging RIGHT past the min-width threshold auto-collapses the panel.
       const delta = startMouseXRef.current - e.clientX;
-      const next = Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, startWidthRef.current + delta));
+      const proposed = startWidthRef.current + delta;
+      if (proposed < MIN_WIDTH - 40) {
+        // User dragged well past the min width — collapse to the rail.
+        setCollapsed(true);
+        draggingRef.current = false;
+        document.body.style.userSelect = '';
+        document.body.style.cursor = '';
+        return;
+      }
+      const next = Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, proposed));
       setWidth(next);
     };
     const onUp = () => {

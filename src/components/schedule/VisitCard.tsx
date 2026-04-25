@@ -135,7 +135,7 @@ export function VisitCard({ visit }: { visit: Visit }) {
         <div className="flex items-center gap-2">
           <div className="flex-1 min-w-0">
             {visit.state === 'in_progress' ? (
-              <InProgressActions visitId={visit.id} unattestedCount={unattestedCount} compact />
+              <InProgressActions visitId={visit.id} codes={visit.buddyCodes} compact />
             ) : (
               <LifecycleActionButton
                 state={visit.state}
@@ -217,7 +217,7 @@ export function VisitCard({ visit }: { visit: Visit }) {
             <div className="flex items-center gap-2 shrink-0 flex-wrap justify-end">
               <StatusPill state={visit.state} responsive />
               {visit.state === 'in_progress' ? (
-                <InProgressActions visitId={visit.id} unattestedCount={unattestedCount} />
+                <InProgressActions visitId={visit.id} codes={visit.buddyCodes} />
               ) : (
                 <LifecycleActionButton
                   state={visit.state}
