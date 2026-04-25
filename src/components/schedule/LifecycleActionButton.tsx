@@ -1,11 +1,11 @@
 import type { LifecycleState } from '@/data/types';
 
 const NEXT_LABEL: Partial<Record<LifecycleState, { full: string; compact: string }>> = {
-  scheduled:         { full: 'Confirm with patient', compact: 'Confirm' },
-  confirmed:         { full: 'Mark En Route',        compact: 'En route' },
-  en_route:          { full: 'Start visit',          compact: 'Start' },
-  in_progress:       { full: 'Complete visit',       compact: 'Complete' },
-  completed_no_docs: { full: 'Mark documentation complete', compact: 'Mark complete' },
+  scheduled:         { full: 'Mark Confirmed',              compact: 'Mark Confirmed' },
+  confirmed:         { full: 'Mark En Route',               compact: 'Mark En Route' },
+  en_route:          { full: 'Mark In Progress',            compact: 'Mark In Progress' },
+  in_progress:       { full: 'Mark Complete',               compact: 'Mark Complete' },
+  completed_no_docs: { full: 'Mark Documentation Complete', compact: 'Mark Docs Complete' },
 };
 
 export function LifecycleActionButton({

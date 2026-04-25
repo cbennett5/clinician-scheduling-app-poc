@@ -1,6 +1,8 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useSchedule } from '@/state/scheduleStore';
 import { MockServiceAreaMap } from '@/components/shared/MockServiceAreaMap';
+import { ChartingHandoffModal } from '@/components/modals/ChartingHandoffModal';
 
 // ---------------------------------------------------------------------------
 // Mini map thumbnail (smaller variant for custom area cards)
@@ -44,9 +46,9 @@ interface CustomArea {
   active: boolean;
 }
 
-function CustomAreaCard({ area }: { area: CustomArea }) {
-  const handlePolygonAction = (action: string) => {
-    alert(`${action} — Polygon editor coming in V2`);
+function CustomAreaCard({ area, onAction }: { area: CustomArea; onAction: () => void }) {
+  const handlePolygonAction = (_action: string) => {
+    onAction();
   };
 
   return (
@@ -114,7 +116,25 @@ const CUSTOM_AREAS: CustomArea[] = [
   { name: 'Heritage Park Neighborhood', priority: 2, active: false },
 ];
 
+function ChangeAssignmentModal({ open, onOpenChange }: { open: boolean; onOpenChange: (b: boolean) => void }) {
+  if (!open) return null;
+  return (
+    <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" onClick={() => onOpenChange(false)}>
+      <div className="bg-white rounded-2xl shadow-xl p-6 max-w-md" onClick={e => e.stopPropagation()}>
+        <h3 className="text-lg font-semibold text-gray-900">Pod assignment is admin-managed</h3>
+        <p className="text-sm text-gray-700 mt-2">Pod assignment changes go through your admin/scheduler — it isn't self-service. Reach out to your scheduler to request a change.</p>
+        <p className="text-xs text-gray-400 italic mt-3">POC mock — this notice is not part of the engineer-ready PRD.</p>
+        <div className="mt-4 flex justify-end">
+          <button onClick={() => onOpenChange(false)} className="px-4 py-2 text-sm font-medium bg-blue-600 hover:bg-blue-700 text-white rounded-lg">Got it</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function ServiceAreaPage() {
+  const [polygonOpen, setPolygonOpen] = useState(false);
+  const [changeOpen, setChangeOpen] = useState(false);
   const { state } = useSchedule();
 
   const branch = state.branchId ?? 'South Branch';
@@ -139,11 +159,7 @@ export default function ServiceAreaPage() {
             <p className="text-xs text-gray-500 mt-0.5">Your pod assignment determines your default service area.</p>
           </div>
           <button
-            onClick={() =>
-              alert(
-                'This submits a request to your admin/scheduler to change pod assignment. Pod selection is not self-service.',
-              )
-            }
+            onClick={() => setChangeOpen(true)}
             className="bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg flex-shrink-0"
           >
             Change Assignment
@@ -186,14 +202,12 @@ export default function ServiceAreaPage() {
 
         <div className="space-y-3">
           {CUSTOM_AREAS.map(area => (
-            <CustomAreaCard key={area.name} area={area} />
+            <CustomAreaCard key={area.name} area={area} onAction={() => setPolygonOpen(true)} />
           ))}
         </div>
 
         <button
-          onClick={() =>
-            alert('Custom polygon editor — V2 feature per PRD §7.2')
-          }
+          onClick={() => setPolygonOpen(true)}
           className="mt-4 text-sm text-blue-600 hover:text-blue-700 font-medium border border-blue-200 rounded-lg px-4 py-2 hover:bg-blue-50"
         >
           + Add Service Area
@@ -204,6 +218,8 @@ export default function ServiceAreaPage() {
           additive and don't override the pod default.
         </p>
       </div>
+      <ChartingHandoffModal open={polygonOpen} onOpenChange={setPolygonOpen} flow="polygon-editor" />
+      <ChangeAssignmentModal open={changeOpen} onOpenChange={setChangeOpen} />
     </div>
   );
 }

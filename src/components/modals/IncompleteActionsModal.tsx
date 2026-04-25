@@ -88,7 +88,7 @@ export function IncompleteActionsModal({
               onClick={() => { onAllDone(); onOpenChange(false); }}
               className="px-4 py-2 text-sm font-medium bg-blue-600 hover:bg-blue-700 text-white rounded-lg"
             >
-              Complete visit
+              Mark Complete
             </button>
           )}
         </DialogFooter>

@@ -15,6 +15,7 @@ import { PatientDetailsPanel } from './PatientDetailsPanel';
 import { VisitOverflowMenu } from './VisitOverflowMenu';
 import { formatTimeOfDay } from '@/lib/formatTime';
 import { useViewport } from '@/viewport/ViewportContext';
+import { ChartingHandoffModal } from '@/components/modals/ChartingHandoffModal';
 
 const MIN_WIDTH = 280;
 const MAX_WIDTH = 600;
@@ -23,6 +24,7 @@ const DEFAULT_WIDTH = 360;
 function NextUp({ next, current, prev }: { next?: Visit; current?: Visit; prev?: Visit }) {
   const { dispatch } = useSchedule();
   const [detailsOpen, setDetailsOpen] = useState(false);
+  const [scribeOpen, setScribeOpen] = useState(false);
   if (!next) return <div className="text-sm text-gray-500">No upcoming visits.</div>;
   const time = formatTimeOfDay(next.startTime);
 
@@ -126,11 +128,12 @@ function NextUp({ next, current, prev }: { next?: Visit; current?: Visit; prev?:
           <Phone className="w-3.5 h-3.5" /> Call
         </a>
         <button
-          onClick={() => alert('Voice Scribe is owned by the Charting team — out of scope for this POC.')}
+          onClick={() => setScribeOpen(true)}
           className="col-span-2 flex items-center justify-center gap-1.5 border border-gray-200 hover:bg-gray-50 rounded-lg py-2 text-xs font-medium text-gray-700"
         >
           <Mic className="w-3.5 h-3.5" /> Voice Scribe
         </button>
+        <ChartingHandoffModal open={scribeOpen} onOpenChange={setScribeOpen} flow="voice-scribe" />
       </div>
 
       {/* Required Actions — same component, auto-opens in_progress */}

@@ -234,7 +234,7 @@ export function TimeAssignmentModal({
             onClick={submit}
             disabled={!!conflict}
             className={`px-4 py-2 text-sm font-medium rounded-lg ${conflict ? 'bg-gray-200 text-gray-400 cursor-not-allowed' : 'bg-blue-600 hover:bg-blue-700 text-white'}`}
-          >Confirm & Schedule Visit</button>
+          >Mark Visit Scheduled</button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

@@ -1,6 +1,8 @@
+import { useState } from 'react';
 import type { Patient } from '@/data/types';
 import { FileText, Phone, AlertCircle } from 'lucide-react';
 import { phoneHref } from '@/lib/contactHref';
+import { ChartingHandoffModal } from '@/components/modals/ChartingHandoffModal';
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -12,6 +14,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 }
 
 export function PatientDetailsPanel({ patient }: { patient: Patient }) {
+  const [pdfOpen, setPdfOpen] = useState(false);
   return (
     <div className="mt-3 bg-gray-50 border border-gray-200 rounded-lg p-4 space-y-4">
       {/* Demographics */}
@@ -95,15 +98,15 @@ export function PatientDetailsPanel({ patient }: { patient: Patient }) {
       {/* Order form */}
       {patient.orderFormUrl && (
         <div>
-          <a
-            href={patient.orderFormUrl}
-            onClick={(e) => { e.preventDefault(); alert('PDF placeholder — would open the patient order form in a real build.'); }}
+          <button
+            onClick={() => setPdfOpen(true)}
             className="inline-flex items-center gap-2 text-sm text-blue-600 hover:underline border border-blue-200 hover:border-blue-300 bg-white rounded-lg px-3 py-1.5"
           >
             <FileText className="w-4 h-4" /> View Order Form (PDF)
-          </a>
+          </button>
         </div>
       )}
+      <ChartingHandoffModal open={pdfOpen} onOpenChange={setPdfOpen} flow="view-pdf" />
     </div>
   );
 }

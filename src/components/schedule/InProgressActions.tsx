@@ -43,14 +43,14 @@ export function InProgressActions({
           className={`border border-gray-300 hover:bg-gray-50 text-gray-700 text-xs font-medium px-3 py-1.5 rounded-lg whitespace-nowrap ${compact ? 'flex-1' : ''}`}
           title={unattestedCount > 0 ? `${unattestedCount} required action${unattestedCount !== 1 ? 's' : ''} still pending — opens checklist` : 'End the visit but keep documentation pending'}
         >
-          {compact ? 'Docs pending' : 'Complete · docs pending'}
+          Mark Complete · Docs Pending
         </button>
         <button
           onClick={completeWithDocsDone}
           title={unattestedCount > 0 ? `${unattestedCount} required action${unattestedCount !== 1 ? 's' : ''} still pending — opens checklist` : 'End the visit and mark documentation complete'}
           className={`bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium px-3 py-1.5 rounded-lg whitespace-nowrap ${compact ? 'flex-1' : ''}`}
         >
-          {compact ? 'Docs done' : 'Complete · docs done'}
+          Mark Complete · Docs Done
         </button>
       </div>
       <IncompleteActionsModal

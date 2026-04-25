@@ -135,7 +135,7 @@ function UnconfirmedCard({ visit }: { visit: Visit }) {
         open={declineOpen} onOpenChange={setDeclineOpen}
         title="Decline visit"
         subtitle="Let the scheduling team know why you can't take this visit. They'll reassign or cancel it."
-        submitLabel="Submit decline"
+        submitLabel="Mark Visit Declined"
         submitClass="bg-red-600 hover:bg-red-700"
         groups={DECLINE_RESCHEDULE_REASONS}
         onSubmit={(reason, notes) => dispatch({ type: 'DECLINE_VISIT', visitId: visit.id, reason, notes })}
@@ -144,7 +144,7 @@ function UnconfirmedCard({ visit }: { visit: Visit }) {
         open={rescheduleOpen} onOpenChange={setRescheduleOpen}
         title="Request reschedule"
         subtitle="Let the scheduling team know why this visit needs to move. They'll propose a new time."
-        submitLabel="Submit reschedule request"
+        submitLabel="Request Reschedule"
         groups={DECLINE_RESCHEDULE_REASONS}
         onSubmit={(reason, notes) => dispatch({ type: 'RESCHEDULE_VISIT', visitId: visit.id, reason, notes })}
       />

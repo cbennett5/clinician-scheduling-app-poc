@@ -1,8 +1,10 @@
 import type { Visit } from '@/data/types';
+import { useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { useSchedule } from '@/state/scheduleStore';
 import { phoneHref, addressHref } from '@/lib/contactHref';
 import { MapPin, Phone, AlertTriangle, FileText } from 'lucide-react';
+import { ChartingHandoffModal } from './ChartingHandoffModal';
 
 function formatDateLong(iso?: string): string {
   if (!iso) return '—';
@@ -18,6 +20,7 @@ export function PullToThisDayConfirmModal({
   open, onOpenChange, visit,
 }: { open: boolean; onOpenChange: (b: boolean) => void; visit: Visit }) {
   const { state, dispatch } = useSchedule();
+  const [pdfOpen, setPdfOpen] = useState(false);
 
   const confirmPull = () => {
     dispatch({ type: 'PULL_TO_TODAY', visitId: visit.id });
@@ -89,13 +92,12 @@ export function PullToThisDayConfirmModal({
             </div>
           )}
           {visit.patient.orderFormUrl && (
-            <a
-              href={visit.patient.orderFormUrl}
-              onClick={(e) => { e.preventDefault(); alert('PDF placeholder — would open the patient order form in a real build.'); }}
+            <button
+              onClick={() => setPdfOpen(true)}
               className="inline-flex items-center gap-1.5 text-xs text-blue-600 hover:underline"
             >
               <FileText className="w-3 h-3" /> View Order Form (PDF)
-            </a>
+            </button>
           )}
         </div>
 
@@ -111,8 +113,9 @@ export function PullToThisDayConfirmModal({
           <button
             onClick={confirmPull}
             className="px-4 py-2 text-sm font-medium bg-blue-600 hover:bg-blue-700 text-white rounded-lg"
-          >Confirm — pull to this day</button>
+          >Pull Visit to This Day</button>
         </DialogFooter>
+        <ChartingHandoffModal open={pdfOpen} onOpenChange={setPdfOpen} flow="view-pdf" />
       </DialogContent>
     </Dialog>
   );

@@ -14,7 +14,7 @@ import { ViewportProvider, useIsMobile } from '@/viewport/ViewportContext';
 import { ViewportToggle } from '@/viewport/ViewportToggle';
 import { DeviceFrame } from '@/viewport/DeviceFrame';
 
-function Sidebar({ onOpenCalendar }: { onOpenCalendar: () => void }) {
+function Sidebar({ onOpenCalendar, calendarOpen }: { onOpenCalendar: () => void; calendarOpen: boolean }) {
   const link = (to: string, label: string) => (
     <NavLink
       to={to}
@@ -31,7 +31,9 @@ function Sidebar({ onOpenCalendar }: { onOpenCalendar: () => void }) {
       {link('/schedule', 'My Schedule')}
       <button
         onClick={onOpenCalendar}
-        className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm text-gray-600 hover:bg-gray-100 hover:text-gray-900 transition-colors text-left"
+        className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm transition-colors text-left ${
+          calendarOpen ? 'bg-blue-50 text-blue-700 font-medium' : 'text-gray-700 hover:bg-gray-100'
+        }`}
       >
         <CalendarDays className="w-3.5 h-3.5 shrink-0" />
         Calendar
@@ -104,7 +106,7 @@ function AppInner() {
 
   return (
     <div className={`${isMobile ? 'flex flex-col' : 'flex'} h-full relative`}>
-      {!isMobile && <Sidebar onOpenCalendar={() => setCalendarOpen(true)} />}
+      {!isMobile && <Sidebar onOpenCalendar={() => setCalendarOpen(true)} calendarOpen={calendarOpen} />}
       {isMobile && (
         <>
           <MobileTopBar onOpenCalendar={() => setCalendarOpen(true)} onOpenMenu={() => setMobileMenuOpen(true)} />
