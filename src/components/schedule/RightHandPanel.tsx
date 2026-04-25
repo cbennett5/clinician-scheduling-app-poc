@@ -62,7 +62,7 @@ function VisitsSummary({ visits, currentId }: { visits: Visit[]; currentId?: str
           <li key={v.id} className={`flex items-center gap-3 px-2 py-1.5 rounded ${isCurrent ? 'bg-blue-50' : ''}`}>
             <span className={`w-5 h-5 rounded-full flex items-center justify-center text-xs font-semibold ${isDone ? 'bg-emerald-100 text-emerald-700' : isCurrent ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-600'}`}>{i + 1}</span>
             <span className="text-xs text-gray-500 tabular-nums w-10">{time}</span>
-            <span className="text-sm text-gray-900 truncate">{v.patient.name}</span>
+            <span className="text-sm text-gray-900 break-words min-w-0 flex-1">{v.patient.name}</span>
           </li>
         );
       })}

@@ -119,7 +119,7 @@ export function VisitCard({ visit }: { visit: Visit }) {
               <button onClick={() => setTimeOpen(true)} className="text-blue-600 hover:underline text-xs">Set time</button>
             ) : time}
           </span>
-          <span className="text-sm font-semibold text-gray-900 truncate flex-1">{visit.patient.name}</span>
+          <span className="text-sm font-semibold text-gray-900 break-words min-w-0 flex-1">{visit.patient.name}</span>
           <StatusPill state={visit.state} compact />
         </div>
         {/* Row 2: action button + menu + expand */}
@@ -199,9 +199,9 @@ export function VisitCard({ visit }: { visit: Visit }) {
           ) : time}
         </div>
         <div className="flex-1 min-w-0">
-          <div className="flex items-center justify-between gap-2 mb-1">
-            <h3 className="text-base font-semibold text-gray-900 truncate">{visit.patient.name}</h3>
-            <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-start justify-between gap-2 mb-1 flex-wrap">
+            <h3 className="text-base font-semibold text-gray-900 break-words min-w-0 flex-1">{visit.patient.name}</h3>
+            <div className="flex items-center gap-2 shrink-0 flex-wrap justify-end">
               <StatusPill state={visit.state} responsive />
               <LifecycleActionButton
                 state={visit.state}
