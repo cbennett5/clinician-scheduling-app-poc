@@ -40,11 +40,6 @@ function VisitCardInner({ visit }: { visit: Visit }) {
   const isMobile = useIsMobile();
   const isTabletOrSmaller = useIsTabletOrSmaller();
   const justReordered = state.recentlyReorderedVisitId === visit.id;
-  useEffect(() => {
-    if (!justReordered) return;
-    const t = setTimeout(() => dispatch({ type: 'CLEAR_RECENTLY_REORDERED' }), 700);
-    return () => clearTimeout(t);
-  }, [justReordered, dispatch]);
   const isTightSchedule = useDriveTimeWarning(visit);
   const openModal = (modalType: 'time' | 'mileage' | 'missed' | 'cancel' | 'open-visit' | 'view-docs') =>
     dispatch({ type: 'OPEN_VISIT_MODAL', modalType, visitId: visit.id });

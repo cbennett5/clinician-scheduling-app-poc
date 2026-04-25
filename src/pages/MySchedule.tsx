@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { PageHeader } from '@/components/schedule/PageHeader';
 import { SectionCard } from '@/components/schedule/SectionCard';
 import { VisitCard } from '@/components/schedule/VisitCard';
@@ -19,7 +20,15 @@ import { useSchedule } from '@/state/scheduleStore';
 import { useIsMobile } from '@/viewport/ViewportContext';
 
 export default function MySchedule() {
-  const { state } = useSchedule();
+  const { state, dispatch } = useSchedule();
+
+  // Clear the reorder flash from a stable location so the timeout always fires,
+  // even if the reordered card unmounts before the 700 ms elapses.
+  useEffect(() => {
+    if (!state.recentlyReorderedVisitId) return;
+    const t = setTimeout(() => dispatch({ type: 'CLEAR_RECENTLY_REORDERED' }), 700);
+    return () => clearTimeout(t);
+  }, [state.recentlyReorderedVisitId, dispatch]);
   const isMobile = useIsMobile();
   // Confirmed Schedule shows only "in-flight" visits — once a visit hits completed_no_docs
   // or completed, it leaves the timeline and only appears in its downstream section.
