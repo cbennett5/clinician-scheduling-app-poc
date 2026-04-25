@@ -60,7 +60,7 @@ export function VisitCard({ visit }: { visit: Visit }) {
 
   const canRevert = visit.state !== 'scheduled' && visit.state !== 'unscheduled' && visit.state !== 'missed' && visit.state !== 'canceled';
   const canClearTime = visit.state === 'scheduled';
-  const time = visit.startTime ? new Date(visit.startTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false }) : '—';
+  const time = visit.startTime ? new Date(visit.startTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true }) : '—';
 
   const unattestedCount = visit.buddyCodes.filter(c => !c.attested).length;
   const blockedFromCloseout = visit.state === 'completed_no_docs' && unattestedCount > 0;

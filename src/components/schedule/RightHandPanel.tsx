@@ -13,7 +13,7 @@ const DEFAULT_WIDTH = 320;
 function NextUp({ next, current, prev }: { next?: Visit; current?: Visit; prev?: Visit }) {
   const { dispatch } = useSchedule();
   if (!next) return <div className="text-sm text-gray-500">No upcoming visits.</div>;
-  const time = next.startTime ? new Date(next.startTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false }) : '—';
+  const time = next.startTime ? new Date(next.startTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true }) : '—';
 
   // Compute "Leave by" — visit start time minus drive time from the previous (or current) location.
   const driveOrigin = current ?? prev;
@@ -27,7 +27,7 @@ function NextUp({ next, current, prev }: { next?: Visit; current?: Visit; prev?:
     const lh = Math.floor(((totalMin % (24 * 60)) + 24 * 60) % (24 * 60) / 60);
     const lm = ((totalMin % 60) + 60) % 60;
     leaveByLabel = new Date(`${datePart}T${String(lh).padStart(2, '0')}:${String(lm).padStart(2, '0')}`)
-      .toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+      .toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true });
   }
 
   // Mark En Route is meaningful when the visit is in 'confirmed' state.
@@ -107,7 +107,7 @@ function VisitsSummary({ visits, currentId }: { visits: Visit[]; currentId?: str
   return (
     <ol className="space-y-1.5">
       {visits.map((v, i) => {
-        const time = v.startTime ? new Date(v.startTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false }) : '—';
+        const time = v.startTime ? new Date(v.startTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true }) : '—';
         const isCurrent = v.id === currentId;
         const isDone = v.state === 'completed' || v.state === 'completed_no_docs';
         return (

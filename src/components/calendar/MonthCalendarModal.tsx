@@ -117,11 +117,14 @@ function formatSearchDate(iso: string): string {
   });
 }
 
-/** Returns "HH:MM" from an ISO datetime string's time portion */
+/** Returns "h:MM AM/PM" from an ISO datetime string's time portion */
 function formatTime24(isoWithTime: string): string {
   const timePart = isoWithTime.split('T')[1];
   if (!timePart) return '';
-  return timePart.slice(0, 5);
+  const [h, m] = timePart.slice(0, 5).split(':').map(Number);
+  const period = h >= 12 ? 'PM' : 'AM';
+  const hour12 = h % 12 || 12;
+  return `${hour12}:${String(m).padStart(2, '0')} ${period}`;
 }
 
 // ─── Cell event types ─────────────────────────────────────────────────────────
