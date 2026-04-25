@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import type { Visit } from '@/data/types';
 import { StatusPill } from './StatusPill';
 import { LifecycleActionButton } from './LifecycleActionButton';
@@ -46,7 +46,13 @@ export function VisitCard({ visit }: { visit: Visit }) {
   const [missedOpen, setMissedOpen] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
-  const [mobileExpanded, setMobileExpanded] = useState(false);
+  // On mobile, auto-expand the card when the visit is in progress AND has buddy codes —
+  // so the clinician can attest as they go without an extra tap.
+  const shouldAutoExpand = visit.state === 'in_progress' && visit.buddyCodes.length > 0;
+  const [mobileExpanded, setMobileExpanded] = useState(shouldAutoExpand);
+  useEffect(() => {
+    if (shouldAutoExpand) setMobileExpanded(true);
+  }, [shouldAutoExpand]);
 
   const canRevert = visit.state !== 'scheduled' && visit.state !== 'unscheduled' && visit.state !== 'missed' && visit.state !== 'canceled';
   const canClearTime = visit.state === 'scheduled';
