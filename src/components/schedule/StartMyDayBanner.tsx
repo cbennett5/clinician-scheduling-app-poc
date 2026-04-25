@@ -93,7 +93,7 @@ export function StartMyDayBanner() {
               : `You have ${visits.length} appointment${visits.length !== 1 ? 's' : ''} scheduled for today.`}
           </p>
           {visits.length > 0 && (
-            <div className="mt-2.5">
+            <div className="mt-2.5 w-full max-w-full overflow-hidden">
               <StatusPills visits={visits} oneLine />
             </div>
           )}
@@ -141,7 +141,7 @@ export function StartMyDayBanner() {
           <AlertTriangle className="w-6 h-6 text-amber-600 shrink-0 mt-0.5" />
           <div className="flex-1 min-w-0">
             <h2 className="text-base font-semibold text-amber-900">Day ended with {openVisits.length} open item{openVisits.length !== 1 ? 's' : ''}</h2>
-            <div className="mt-2"><StatusPills visits={visits} onlyNonTerminal oneLine /></div>
+            <div className="mt-2 max-w-full overflow-hidden"><StatusPills visits={visits} onlyNonTerminal oneLine /></div>
           </div>
           <div className="flex flex-col items-end gap-1.5">
             <button
@@ -156,20 +156,47 @@ export function StartMyDayBanner() {
   }
 
   // ---- State 2: day in progress ----
+  if (isMobile) {
+    return (
+      <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-3 mb-4 space-y-2">
+        <div className="flex items-center justify-between gap-2 text-sm text-emerald-900">
+          <span className="flex items-center gap-1.5">
+            Day started at
+            <EditTimeButton
+              time={startTimePart!}
+              onSave={(t) => dispatch({ type: 'EDIT_DAY_START_TIME', date: today, startTime: t })}
+            />
+          </span>
+          <button
+            onClick={() => dispatch({ type: 'END_DAY', date: today, endTime: nowHHMM() })}
+            className="border border-emerald-300 hover:bg-emerald-100 text-emerald-800 text-xs font-semibold px-3 py-1.5 rounded-lg whitespace-nowrap"
+          >End Day</button>
+        </div>
+        {visits.length > 0 && (
+          <div className="w-full max-w-full overflow-hidden">
+            <StatusPills visits={visits} oneLine />
+          </div>
+        )}
+      </div>
+    );
+  }
+
   return (
-    <div className={`rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-2.5 mb-4 flex gap-2 justify-between ${isMobile ? 'flex-col items-start' : 'flex-col sm:flex-row sm:gap-4 items-start sm:items-center'}`}>
-      <div className="flex flex-wrap items-center gap-2 text-sm text-emerald-900">
+    <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-2.5 mb-4 flex gap-4 items-center justify-between">
+      <div className="flex flex-wrap items-center gap-2 text-sm text-emerald-900 min-w-0 flex-1">
         <span>Day started at</span>
         <EditTimeButton
           time={startTimePart!}
           onSave={(t) => dispatch({ type: 'EDIT_DAY_START_TIME', date: today, startTime: t })}
         />
         <span className="text-emerald-700/60">·</span>
-        <StatusPills visits={visits} oneLine />
+        <div className="min-w-0 max-w-full overflow-hidden">
+          <StatusPills visits={visits} oneLine />
+        </div>
       </div>
       <button
         onClick={() => dispatch({ type: 'END_DAY', date: today, endTime: nowHHMM() })}
-        className="border border-emerald-300 hover:bg-emerald-100 text-emerald-800 text-xs font-semibold px-3 py-1.5 rounded-lg whitespace-nowrap"
+        className="border border-emerald-300 hover:bg-emerald-100 text-emerald-800 text-xs font-semibold px-3 py-1.5 rounded-lg whitespace-nowrap shrink-0"
       >End Day</button>
     </div>
   );
