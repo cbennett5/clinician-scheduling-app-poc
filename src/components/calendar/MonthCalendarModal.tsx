@@ -17,6 +17,7 @@ import type { ScheduleException } from '@/state/scheduleStore';
 import { mockDriveTime } from '@/lib/driveTime';
 import type { Visit } from '@/data/types';
 import { StatusPill } from '@/components/schedule/StatusPill';
+import { useIsMobile } from '@/viewport/ViewportContext';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -24,6 +25,8 @@ const TODAY_ISO = '2026-04-21';
 
 const DAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const;
 const WEEKDAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+// Short labels for mobile
+const WEEKDAY_LABELS_SHORT = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -205,7 +208,7 @@ function EventPill({ event }: { event: CellEvent }) {
   );
 }
 
-// ─── Day-detail Popover ───────────────────────────────────────────────────────
+// ─── Day-detail Popover (desktop) ─────────────────────────────────────────────
 
 interface PopoverProps {
   iso: string;
@@ -323,6 +326,115 @@ function DayPopover({ iso, events, anchorSide, onClose, onGoToDay }: PopoverProp
   );
 }
 
+// ─── Day-detail Bottom Sheet (mobile) ────────────────────────────────────────
+
+interface BottomSheetProps {
+  iso: string;
+  events: CellEvent[];
+  onClose: () => void;
+  onGoToDay: (iso: string) => void;
+}
+
+function DayBottomSheet({ iso, events, onClose, onGoToDay }: BottomSheetProps) {
+  const visits = events.filter((e): e is { kind: 'visit'; visit: Visit } => e.kind === 'visit');
+  const exceptions = events.filter(
+    (e): e is { kind: 'exception'; exception: ScheduleException } => e.kind === 'exception'
+  );
+  const stops = events.filter(
+    (e): e is { kind: 'stop'; exception: ScheduleException } => e.kind === 'stop'
+  );
+
+  const totalMinutes = visits.reduce((sum, e) => sum + e.visit.durationMinutes, 0);
+
+  return (
+    <>
+      {/* Backdrop */}
+      <div
+        className="fixed inset-0 bg-black/30 z-[105]"
+        onClick={onClose}
+      />
+
+      {/* Sheet */}
+      <div className="fixed inset-x-0 bottom-0 rounded-t-2xl bg-white shadow-2xl border-t border-gray-200 max-h-[70vh] overflow-y-auto z-[110]">
+        {/* Drag handle */}
+        <div className="mx-auto w-8 h-1 bg-gray-300 rounded-full mt-2 mb-2" />
+
+        {/* Header */}
+        <div className="px-4 pt-2 pb-3 border-b border-gray-100">
+          <div className="text-sm font-semibold text-gray-900">{formatFullDate(iso)}</div>
+          <div className="text-xs text-gray-500 mt-0.5">
+            {visits.length} visit{visits.length !== 1 ? 's' : ''}
+            {totalMinutes > 0 && ` · ${formatMinutes(totalMinutes)} total`}
+          </div>
+        </div>
+
+        {/* Exception banners */}
+        {exceptions.length > 0 && (
+          <div className="px-4 py-2 bg-amber-50 border-b border-amber-100">
+            {exceptions.map((e) => (
+              <div key={e.exception.id} className="text-xs text-amber-800 font-medium">
+                {exceptionLabel(e.exception.type)}
+                {e.exception.notes ? `: ${e.exception.notes}` : ''}
+                {e.exception.description ? `: ${e.exception.description}` : ''}
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Visit list */}
+        <div className="divide-y divide-gray-50">
+          {visits.map((e) => (
+            <button
+              key={e.visit.id}
+              className="w-full text-left px-4 py-3 hover:bg-gray-50 active:bg-gray-100 transition-colors"
+              onClick={() => onGoToDay(iso)}
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="text-sm font-medium text-gray-900 truncate">
+                    {e.visit.patient.name}
+                  </div>
+                  <div className="text-xs text-gray-500 mt-0.5">
+                    {e.visit.startTime ? formatTime(e.visit.startTime) : 'Time TBD'}
+                    {' · '}
+                    {formatMinutes(e.visit.durationMinutes)}
+                    {' · '}
+                    {e.visit.serviceCode}
+                  </div>
+                </div>
+                <StatusPill state={e.visit.state} compact />
+              </div>
+            </button>
+          ))}
+          {stops.map((e) => (
+            <div key={e.exception.id} className="px-4 py-3">
+              <div className="text-sm font-medium text-amber-700">
+                {e.exception.description ?? 'Stop'}
+              </div>
+              {e.exception.address && (
+                <div className="text-xs text-gray-500 mt-0.5">{e.exception.address}</div>
+              )}
+            </div>
+          ))}
+          {events.length === 0 && (
+            <div className="px-4 py-4 text-sm text-gray-400 text-center">No events</div>
+          )}
+        </div>
+
+        {/* Footer */}
+        <div className="px-4 py-4 border-t border-gray-100 safe-area-bottom">
+          <button
+            className="w-full text-sm font-medium text-blue-600 hover:text-blue-700 py-2 text-center"
+            onClick={() => onGoToDay(iso)}
+          >
+            Go to this day →
+          </button>
+        </div>
+      </div>
+    </>
+  );
+}
+
 // ─── Calendar Cell ─────────────────────────────────────────────────────────────
 
 interface CellProps {
@@ -334,6 +446,7 @@ interface CellProps {
   hasModifiedHours: boolean;
   hasException: boolean;
   events: CellEvent[];
+  isMobile: boolean;
   onClick: () => void;
   onDoubleClick: () => void;
   showPopover: boolean;
@@ -351,6 +464,7 @@ function CalendarCell({
   hasModifiedHours,
   hasException,
   events,
+  isMobile,
   onClick,
   onDoubleClick,
   showPopover,
@@ -362,7 +476,8 @@ function CalendarCell({
   const dayNum = parts[2];
   const isPadding = parts[1] - 1 !== currentMonth;
 
-  const maxPills = 3; // desktop
+  // Mobile shows max 2 pills, desktop shows max 3
+  const maxPills = isMobile ? 2 : 3;
   const visibleEvents = events.slice(0, maxPills);
   const extraCount = events.length - maxPills;
 
@@ -384,11 +499,16 @@ function CalendarCell({
     ? 'text-gray-400'
     : 'text-gray-700';
 
+  // Mobile: smaller cell height and tighter padding
+  const sizeClass = isMobile
+    ? 'h-[68px] p-1'
+    : 'h-[110px] p-1.5';
+
   return (
     <div className="relative">
       <div
         className={`
-          relative h-[110px] md:h-[110px] sm:h-20 p-1.5 rounded-lg cursor-pointer transition-colors
+          relative ${sizeClass} rounded-lg cursor-pointer transition-colors
           ${cellBg} ${borderClass}
           hover:ring-1 hover:ring-blue-300 hover:ring-offset-0
         `}
@@ -396,7 +516,7 @@ function CalendarCell({
         onDoubleClick={onDoubleClick}
       >
         {/* Date number */}
-        <span className={`block text-[11px] font-medium mb-1 ${dateNumClass}`}>
+        <span className={`block text-[11px] font-medium mb-0.5 ${dateNumClass}`}>
           {dayNum}
         </span>
 
@@ -420,8 +540,8 @@ function CalendarCell({
         </div>
       </div>
 
-      {/* Popover */}
-      {showPopover && events.length > 0 && (
+      {/* Desktop popover — rendered inside cell for positioning */}
+      {!isMobile && showPopover && events.length > 0 && (
         <DayPopover
           iso={iso}
           events={events}
@@ -484,6 +604,7 @@ interface MonthCalendarModalProps {
 
 export function MonthCalendarModal({ open, onOpenChange, initialDate }: MonthCalendarModalProps) {
   const { state, dispatch } = useSchedule();
+  const isMobile = useIsMobile();
 
   // Determine initial view month
   const seed = initialDate ?? state.currentDate ?? TODAY_ISO;
@@ -570,14 +691,28 @@ export function MonthCalendarModal({ open, onOpenChange, initialDate }: MonthCal
     return col >= 5 ? 'left' : 'right';
   }
 
+  // Compute events for the currently open popover/bottom-sheet ISO
+  const popoverEvents = popoverISO
+    ? buildCellEvents(
+        popoverISO,
+        state.visitsByDate[popoverISO] ?? [],
+        state.scheduleExceptions
+      )
+    : [];
+
+  // Mobile: full-screen dialog classes; desktop: standard centered modal
+  const dialogContentClass = isMobile
+    ? 'max-w-none w-screen h-screen rounded-none p-3 inset-0 translate-x-0 translate-y-0 left-0 top-0 overflow-y-auto flex flex-col'
+    : 'max-w-[960px] w-[calc(100vw-2rem)] p-6';
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[960px] w-[calc(100vw-2rem)] p-6">
+      <DialogContent className={dialogContentClass}>
         <DialogTitle className="sr-only">Month Calendar</DialogTitle>
 
         {/* ── Header row ──────────────────────────────────────────────────── */}
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center gap-2">
+        <div className={`flex items-center justify-between ${isMobile ? 'mb-2' : 'mb-4'}`}>
+          <div className="flex items-center gap-1">
             <button
               onClick={prevMonth}
               className="p-1.5 rounded-lg hover:bg-gray-100 transition-colors"
@@ -585,7 +720,7 @@ export function MonthCalendarModal({ open, onOpenChange, initialDate }: MonthCal
             >
               <ChevronLeft className="w-4 h-4 text-gray-600" />
             </button>
-            <h2 className="text-lg font-semibold text-gray-900 min-w-[160px] text-center">
+            <h2 className={`${isMobile ? 'text-base' : 'text-lg'} font-semibold text-gray-900 min-w-[140px] text-center`}>
               {formatMonthYear(viewYear, viewMonth)}
             </h2>
             <button
@@ -606,9 +741,9 @@ export function MonthCalendarModal({ open, onOpenChange, initialDate }: MonthCal
 
         {/* ── Weekday header ───────────────────────────────────────────────── */}
         <div className="grid grid-cols-7 gap-1 mb-1">
-          {WEEKDAY_LABELS.map(label => (
+          {(isMobile ? WEEKDAY_LABELS_SHORT : WEEKDAY_LABELS).map((label, i) => (
             <div
-              key={label}
+              key={i}
               className="text-[10px] font-semibold uppercase tracking-wide text-gray-400 text-center py-1"
             >
               {label}
@@ -617,7 +752,7 @@ export function MonthCalendarModal({ open, onOpenChange, initialDate }: MonthCal
         </div>
 
         {/* ── Calendar grid ────────────────────────────────────────────────── */}
-        <div className="grid grid-cols-7 gap-1">
+        <div className={`grid grid-cols-7 ${isMobile ? 'gap-0.5' : 'gap-1'} ${isMobile ? 'flex-1' : ''}`}>
           {cells.map((iso, idx) => {
             const events = buildCellEvents(
               iso,
@@ -644,6 +779,7 @@ export function MonthCalendarModal({ open, onOpenChange, initialDate }: MonthCal
                 hasModifiedHours={hasModifiedHours}
                 hasException={hasException}
                 events={events}
+                isMobile={isMobile}
                 onClick={() => handleCellClick(iso, events)}
                 onDoubleClick={() => handleGoToDay(iso)}
                 showPopover={popoverISO === iso}
@@ -655,43 +791,101 @@ export function MonthCalendarModal({ open, onOpenChange, initialDate }: MonthCal
           })}
         </div>
 
+        {/* ── Mobile Bottom Sheet (rendered at modal level) ─────────────────── */}
+        {isMobile && popoverISO && popoverEvents.length > 0 && (
+          <DayBottomSheet
+            iso={popoverISO}
+            events={popoverEvents}
+            onClose={() => setPopoverISO(null)}
+            onGoToDay={handleGoToDay}
+          />
+        )}
+
         {/* ── Footer ───────────────────────────────────────────────────────── */}
-        <div className="flex items-center justify-between mt-4 pt-4 border-t border-gray-100 gap-4 flex-wrap">
-          {/* Legend */}
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <LegendSwatch color="bg-sky-100 border-l-2 border-sky-400">Patient Visit</LegendSwatch>
-            <LegendSwatch color="bg-amber-100 border-l-2 border-amber-400">Stop / Custom</LegendSwatch>
-            <LegendSwatch color="bg-gray-100 border-l-2 border-gray-400">Exception (PTO, Sick…)</LegendSwatch>
-            <div className="flex items-center gap-1.5">
-              <div className="w-3 h-3 rounded-sm shrink-0 border-2 border-blue-500 bg-white" />
-              <span className="text-[11px] text-gray-600">Today</span>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <div className="w-3 h-3 rounded-sm shrink-0 bg-blue-600" />
-              <span className="text-[11px] text-gray-600">Selected</span>
-            </div>
-          </div>
+        <div className={`
+          mt-4 pt-4 border-t border-gray-100 gap-3
+          flex flex-col md:flex-row md:items-center md:justify-between md:flex-wrap
+          ${isMobile ? 'flex-col' : ''}
+        `}>
+          {isMobile ? (
+            <>
+              {/* Mobile order: totals, legend, close */}
+              {/* Monthly Totals — full width, large readable numbers */}
+              <div className="flex items-center justify-around bg-gray-50 rounded-xl px-4 py-3 w-full">
+                <div className="text-center">
+                  <div className="text-[10px] uppercase tracking-wide text-gray-400 font-semibold">Drive Time</div>
+                  <div className="text-base font-bold text-gray-800 mt-0.5">{formatMinutes(totals.driveMinutes)}</div>
+                </div>
+                <div className="w-px h-8 bg-gray-200" />
+                <div className="text-center">
+                  <div className="text-[10px] uppercase tracking-wide text-gray-400 font-semibold">Mileage</div>
+                  <div className="text-base font-bold text-gray-800 mt-0.5">{totals.driveMiles.toFixed(1)} mi</div>
+                </div>
+              </div>
 
-          {/* Monthly Totals */}
-          <div className="flex items-center gap-6 bg-gray-50 rounded-xl px-4 py-2">
-            <div className="text-center">
-              <div className="text-[10px] uppercase tracking-wide text-gray-400 font-semibold">Drive Time</div>
-              <div className="text-sm font-bold text-gray-800 mt-0.5">{formatMinutes(totals.driveMinutes)}</div>
-            </div>
-            <div className="w-px h-8 bg-gray-200" />
-            <div className="text-center">
-              <div className="text-[10px] uppercase tracking-wide text-gray-400 font-semibold">Mileage</div>
-              <div className="text-sm font-bold text-gray-800 mt-0.5">{totals.driveMiles.toFixed(1)} mi</div>
-            </div>
-          </div>
+              {/* Legend */}
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                <LegendSwatch color="bg-sky-100 border-l-2 border-sky-400">Patient Visit</LegendSwatch>
+                <LegendSwatch color="bg-amber-100 border-l-2 border-amber-400">Stop / Custom</LegendSwatch>
+                <LegendSwatch color="bg-gray-100 border-l-2 border-gray-400">Exception</LegendSwatch>
+                <div className="flex items-center gap-1.5">
+                  <div className="w-3 h-3 rounded-sm shrink-0 border-2 border-blue-500 bg-white" />
+                  <span className="text-[11px] text-gray-600">Today</span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <div className="w-3 h-3 rounded-sm shrink-0 bg-blue-600" />
+                  <span className="text-[11px] text-gray-600">Selected</span>
+                </div>
+              </div>
 
-          {/* Close button */}
-          <button
-            onClick={() => onOpenChange(false)}
-            className="text-sm font-medium text-gray-600 hover:text-gray-900 bg-gray-100 hover:bg-gray-200 px-4 py-2 rounded-lg transition-colors"
-          >
-            Close
-          </button>
+              {/* Close button — full width */}
+              <button
+                onClick={() => onOpenChange(false)}
+                className="w-full text-sm font-medium text-gray-600 hover:text-gray-900 bg-gray-100 hover:bg-gray-200 px-4 py-3 rounded-lg transition-colors"
+              >
+                Close
+              </button>
+            </>
+          ) : (
+            <>
+              {/* Desktop order: legend, totals, close */}
+              {/* Legend */}
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                <LegendSwatch color="bg-sky-100 border-l-2 border-sky-400">Patient Visit</LegendSwatch>
+                <LegendSwatch color="bg-amber-100 border-l-2 border-amber-400">Stop / Custom</LegendSwatch>
+                <LegendSwatch color="bg-gray-100 border-l-2 border-gray-400">Exception (PTO, Sick…)</LegendSwatch>
+                <div className="flex items-center gap-1.5">
+                  <div className="w-3 h-3 rounded-sm shrink-0 border-2 border-blue-500 bg-white" />
+                  <span className="text-[11px] text-gray-600">Today</span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <div className="w-3 h-3 rounded-sm shrink-0 bg-blue-600" />
+                  <span className="text-[11px] text-gray-600">Selected</span>
+                </div>
+              </div>
+
+              {/* Monthly Totals */}
+              <div className="flex items-center gap-6 bg-gray-50 rounded-xl px-4 py-2">
+                <div className="text-center">
+                  <div className="text-[10px] uppercase tracking-wide text-gray-400 font-semibold">Drive Time</div>
+                  <div className="text-sm font-bold text-gray-800 mt-0.5">{formatMinutes(totals.driveMinutes)}</div>
+                </div>
+                <div className="w-px h-8 bg-gray-200" />
+                <div className="text-center">
+                  <div className="text-[10px] uppercase tracking-wide text-gray-400 font-semibold">Mileage</div>
+                  <div className="text-sm font-bold text-gray-800 mt-0.5">{totals.driveMiles.toFixed(1)} mi</div>
+                </div>
+              </div>
+
+              {/* Close button */}
+              <button
+                onClick={() => onOpenChange(false)}
+                className="text-sm font-medium text-gray-600 hover:text-gray-900 bg-gray-100 hover:bg-gray-200 px-4 py-2 rounded-lg transition-colors"
+              >
+                Close
+              </button>
+            </>
+          )}
         </div>
       </DialogContent>
     </Dialog>
