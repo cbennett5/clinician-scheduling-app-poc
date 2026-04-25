@@ -500,8 +500,8 @@ function CalendarCell({
   const dayNum = parts[2];
   const isPadding = parts[1] - 1 !== currentMonth;
 
-  // Mobile shows max 2 pills, desktop shows max 3
-  const maxPills = isMobile ? 2 : 3;
+  // Mobile shows max 1 pill (date + 1 pill + "+N more" fits cleanly in 80px); desktop shows max 3
+  const maxPills = isMobile ? 1 : 3;
   const visibleEvents = events.slice(0, maxPills);
   const extraCount = events.length - maxPills;
 
@@ -523,10 +523,11 @@ function CalendarCell({
     ? 'text-gray-400'
     : 'text-gray-700';
 
-  // Mobile: larger touch target (72px min) per spec; desktop: 110px
+  // Mobile: fixed touch-friendly height with overflow-hidden so nothing escapes the cell.
+  // Desktop: 110px fixed height.
   const sizeClass = isMobile
-    ? 'min-h-[72px] p-1'
-    : 'h-[110px] p-1.5';
+    ? 'h-[78px] p-1 overflow-hidden'
+    : 'h-[110px] p-1.5 overflow-hidden';
 
   return (
     <div className="relative">
@@ -557,7 +558,7 @@ function CalendarCell({
             <EventPill key={i} event={ev} />
           ))}
           {extraCount > 0 && (
-            <div className="text-[10px] text-blue-600 font-medium pl-1">
+            <div className={`text-[10px] text-blue-600 font-medium ${isMobile ? 'pl-0.5 leading-tight' : 'pl-1'}`}>
               +{extraCount} more
             </div>
           )}
