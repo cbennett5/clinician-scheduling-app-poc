@@ -15,6 +15,7 @@ import { MapPin, Phone, MoreVertical, ChevronUp, ChevronDown, FileText } from 'l
 import { useSchedule } from '@/state/scheduleStore';
 import { mockDriveTime } from '@/lib/driveTime';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
+import { useIsMobile } from '@/viewport/ViewportContext';
 
 function useDriveTimeWarning(visit: Visit): boolean {
   const { state } = useSchedule();
@@ -38,12 +39,14 @@ function useDriveTimeWarning(visit: Visit): boolean {
 
 export function VisitCard({ visit }: { visit: Visit }) {
   const { dispatch } = useSchedule();
+  const isMobile = useIsMobile();
   const isTightSchedule = useDriveTimeWarning(visit);
   const [timeOpen, setTimeOpen] = useState(false);
   const [mileageOpen, setMileageOpen] = useState(false);
   const [missedOpen, setMissedOpen] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
+  const [mobileExpanded, setMobileExpanded] = useState(false);
 
   const canRevert = visit.state !== 'scheduled' && visit.state !== 'unscheduled' && visit.state !== 'missed' && visit.state !== 'canceled';
   const canClearTime = visit.state === 'scheduled';
@@ -62,8 +65,102 @@ export function VisitCard({ visit }: { visit: Visit }) {
     }
   };
 
+  // ----- Modal mounts (shared across desktop/mobile) -----
+  const Modals = (
+    <>
+      <TimeAssignmentModal open={timeOpen} onOpenChange={setTimeOpen} visit={visit} />
+      <MileageModal open={mileageOpen} onOpenChange={setMileageOpen} visitId={visit.id} />
+      <MarkMissedModal open={missedOpen} onOpenChange={setMissedOpen} visitId={visit.id} />
+      <CancelVisitModal open={cancelOpen} onOpenChange={setCancelOpen} visitId={visit.id} />
+    </>
+  );
+
+  // ----- Shared overflow menu (used in both modes) -----
+  const OverflowMenu = (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button className="p-1.5 hover:bg-gray-100 rounded" aria-label="More actions"><MoreVertical className="w-4 h-4 text-gray-500" /></button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuItem onSelect={() => alert(`Documentation viewer not built in POC — would open ${visit.patient.name}'s chart in the Charting app.`)}>
+          <FileText className="w-3.5 h-3.5 mr-2 text-gray-500 inline" /> View Documentation
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onSelect={() => setMileageOpen(true)}>Mileage/Drive</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => setMissedOpen(true)}>Mark as Missed</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => setCancelOpen(true)}>Mark as Canceled</DropdownMenuItem>
+        {canRevert && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={() => dispatch({ type: 'REVERT_STATE', visitId: visit.id })}>Revert status</DropdownMenuItem>
+          </>
+        )}
+        {canClearTime && (
+          <DropdownMenuItem onSelect={() => dispatch({ type: 'CLEAR_TIME', visitId: visit.id })}>Clear time assignment</DropdownMenuItem>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+
+  // ----- Mobile collapsed (default on mobile) -----
+  if (isMobile && !mobileExpanded) {
+    return (
+      <div className="bg-white border border-gray-200 rounded-xl p-3 shadow-sm">
+        {/* Row 1: time · name · status */}
+        <div className="flex items-center gap-2 mb-2">
+          <span className="text-xs font-semibold tabular-nums text-gray-700 shrink-0 w-12">
+            {visit.state === 'unscheduled' ? (
+              <button onClick={() => setTimeOpen(true)} className="text-blue-600 hover:underline text-xs">Set time</button>
+            ) : time}
+          </span>
+          <span className="text-sm font-semibold text-gray-900 truncate flex-1">{visit.patient.name}</span>
+          <StatusPill state={visit.state} compact />
+        </div>
+        {/* Row 2: action button + menu + expand */}
+        <div className="flex items-center gap-2">
+          <div className="flex-1">
+            <LifecycleActionButton
+              state={visit.state}
+              onClick={handleAction}
+              disabled={blockedFromCloseout}
+              disabledReason={blockedFromCloseout ? `Attest ${unattestedCount} required action${unattestedCount !== 1 ? 's' : ''} first` : undefined}
+              compact
+              fullWidth
+            />
+          </div>
+          {OverflowMenu}
+          <button
+            onClick={() => setMobileExpanded(true)}
+            className="p-1.5 hover:bg-gray-100 rounded text-gray-500"
+            aria-label="Expand visit"
+          >
+            <ChevronDown className="w-4 h-4" />
+          </button>
+        </div>
+        {/* Tight-schedule warning visible even when collapsed */}
+        {isTightSchedule && (
+          <p className="mt-2 text-[11px] text-amber-700">⚠ Tight schedule</p>
+        )}
+        {/* Required-actions blocker hint visible even when collapsed */}
+        {blockedFromCloseout && (
+          <p className="mt-2 text-[11px] text-amber-700">⚠ {unattestedCount} required action{unattestedCount !== 1 ? 's' : ''} not attested</p>
+        )}
+        {Modals}
+      </div>
+    );
+  }
+
+  // ----- Full card (desktop, or mobile-expanded) -----
   return (
     <div className="bg-white border border-gray-200 rounded-xl p-4 shadow-sm">
+      {isMobile && (
+        <button
+          onClick={() => setMobileExpanded(false)}
+          className="mb-2 inline-flex items-center gap-1 text-xs text-gray-500 hover:text-gray-700"
+        >
+          <ChevronUp className="w-3.5 h-3.5" /> Collapse
+        </button>
+      )}
       <div className="flex items-start gap-3">
         <div className="w-16 text-sm font-medium text-gray-900 tabular-nums">
           {visit.state === 'unscheduled' ? (
@@ -81,29 +178,7 @@ export function VisitCard({ visit }: { visit: Visit }) {
                 disabled={blockedFromCloseout}
                 disabledReason={blockedFromCloseout ? `Attest ${unattestedCount} required action${unattestedCount !== 1 ? 's' : ''} before closing out` : undefined}
               />
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <button className="p-1 hover:bg-gray-100 rounded"><MoreVertical className="w-4 h-4 text-gray-500" /></button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <DropdownMenuItem onSelect={() => alert(`Documentation viewer not built in POC — would open ${visit.patient.name}'s chart in the Charting app.`)}>
-                    <FileText className="w-3.5 h-3.5 mr-2 text-gray-500 inline" /> View Documentation
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem onSelect={() => setMileageOpen(true)}>Mileage/Drive</DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => setMissedOpen(true)}>Mark as Missed</DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => setCancelOpen(true)}>Mark as Canceled</DropdownMenuItem>
-                  {canRevert && (
-                    <>
-                      <DropdownMenuSeparator />
-                      <DropdownMenuItem onSelect={() => dispatch({ type: 'REVERT_STATE', visitId: visit.id })}>Revert status</DropdownMenuItem>
-                    </>
-                  )}
-                  {canClearTime && (
-                    <DropdownMenuItem onSelect={() => dispatch({ type: 'CLEAR_TIME', visitId: visit.id })}>Clear time assignment</DropdownMenuItem>
-                  )}
-                </DropdownMenuContent>
-              </DropdownMenu>
+              {OverflowMenu}
               <div className="flex flex-col">
                 <button
                   onClick={() => dispatch({ type: 'REORDER_VISIT', visitId: visit.id, direction: 'up' })}
@@ -131,7 +206,7 @@ export function VisitCard({ visit }: { visit: Visit }) {
               <span className="text-xs text-gray-500">· {visit.buddyCodes.length} required action{visit.buddyCodes.length !== 1 ? 's' : ''}</span>
             )}
           </div>
-          <RequiredActions visitId={visit.id} codes={visit.buddyCodes} />
+          <RequiredActions visitId={visit.id} codes={visit.buddyCodes} visitState={visit.state} />
           {blockedFromCloseout && (
             <div className="mt-2 flex items-start gap-2 text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-md px-3 py-2">
               <svg className="w-3.5 h-3.5 mt-0.5 shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M8.485 2.495c.673-1.167 2.357-1.167 3.03 0l6.28 10.875c.673 1.167-.17 2.625-1.516 2.625H3.72c-1.347 0-2.189-1.458-1.515-2.625L8.485 2.495zM10 5a.75.75 0 01.75.75v3.5a.75.75 0 01-1.5 0v-3.5A.75.75 0 0110 5zm0 9a1 1 0 100-2 1 1 0 000 2z" clipRule="evenodd"/></svg>
@@ -158,10 +233,7 @@ export function VisitCard({ visit }: { visit: Visit }) {
           {detailsOpen && <PatientDetailsPanel patient={visit.patient} />}
         </div>
       </div>
-      <TimeAssignmentModal open={timeOpen} onOpenChange={setTimeOpen} visit={visit} />
-      <MileageModal open={mileageOpen} onOpenChange={setMileageOpen} visitId={visit.id} />
-      <MarkMissedModal open={missedOpen} onOpenChange={setMissedOpen} visitId={visit.id} />
-      <CancelVisitModal open={cancelOpen} onOpenChange={setCancelOpen} visitId={visit.id} />
+      {Modals}
     </div>
   );
 }

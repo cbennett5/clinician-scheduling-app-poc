@@ -1,11 +1,16 @@
 import { useState, useEffect } from 'react';
-import type { BuddyCode } from '@/data/types';
+import type { BuddyCode, LifecycleState } from '@/data/types';
 import { useSchedule } from '@/state/scheduleStore';
 import { ChevronDown, Check, CheckCircle2 } from 'lucide-react';
 
-export function RequiredActions({ visitId, codes }: { visitId: string; codes: BuddyCode[] }) {
+export function RequiredActions({ visitId, codes, visitState }: { visitId: string; codes: BuddyCode[]; visitState?: LifecycleState }) {
   const { dispatch } = useSchedule();
-  const [open, setOpen] = useState(false);
+  // Auto-open when the visit is in progress so the clinician can attest as they go.
+  const [open, setOpen] = useState(visitState === 'in_progress');
+  // Re-open if the visit transitions into in_progress later.
+  useEffect(() => {
+    if (visitState === 'in_progress') setOpen(true);
+  }, [visitState]);
   const [recentlyAttested, setRecentlyAttested] = useState<Record<string, number>>({});
 
   // 30-second undo window — after that, lock.

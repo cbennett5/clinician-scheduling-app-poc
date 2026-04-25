@@ -1,6 +1,7 @@
 import { useSchedule } from '@/state/scheduleStore';
 import { mockDriveTime } from '@/lib/driveTime';
 import type { Visit } from '@/data/types';
+import { useIsMobile } from '@/viewport/ViewportContext';
 
 function fmtDuration(totalMinutes: number): string {
   if (totalMinutes < 60) return `${totalMinutes} min`;
@@ -40,6 +41,7 @@ function computeDriveTotals(visits: Visit[]): { minutes: number; miles: number }
 
 export function DayTotalsCard() {
   const { state } = useSchedule();
+  const isMobile = useIsMobile();
   const visits = state.todayVisits;
 
   const visitsCompleted = visits.filter(v => v.state === 'completed').length;
@@ -57,7 +59,7 @@ export function DayTotalsCard() {
   return (
     <div className="mt-4">
       <p className="text-[10px] uppercase tracking-widest font-semibold text-gray-400 mb-3">Day Totals</p>
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+      <div className={`grid gap-3 ${isMobile ? 'grid-cols-2' : 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-6'}`}>
         <StatTile label="Visits Completed" value={String(visitsCompleted)} />
         <StatTile label="Visits Remaining" value={String(visitsRemaining)} />
         <StatTile label="Total Drive Time" value={fmtDuration(driveMinutes)} />

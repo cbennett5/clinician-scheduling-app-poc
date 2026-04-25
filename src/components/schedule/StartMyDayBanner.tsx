@@ -2,6 +2,7 @@ import { useState, useMemo } from 'react';
 import { useSchedule, addDaysISO } from '@/state/scheduleStore';
 import { StatusPills } from './StatusPills';
 import { CheckCircle2, AlertTriangle, Pencil } from 'lucide-react';
+import { useIsMobile as useIsMobileLocal } from '@/viewport/ViewportContext';
 
 function greeting(): 'morning' | 'afternoon' | 'evening' {
   const h = new Date().getHours();
@@ -61,6 +62,7 @@ function EditTimeButton({ time, onSave, label = 'Edit start time' }: { time: str
 
 export function StartMyDayBanner() {
   const { state, dispatch } = useSchedule();
+  const isMobile = useIsMobileLocal();
   const today = state.currentDate;
   const day = state.clinicianDays[today] ?? {};
   const visits = state.todayVisits;
@@ -82,7 +84,7 @@ export function StartMyDayBanner() {
   if (!day.startTime) {
     const greet = greeting();
     return (
-      <div className="rounded-2xl bg-gradient-to-r from-blue-50 to-sky-50 border border-blue-200 p-5 mb-4 flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
+      <div className={`rounded-2xl bg-gradient-to-r from-blue-50 to-sky-50 border border-blue-200 p-5 mb-4 flex gap-4 justify-between ${isMobile ? 'flex-col items-start' : 'flex-col sm:flex-row items-start sm:items-center'}`}>
         <div className="flex-1 min-w-0">
           <h2 className="text-lg font-semibold text-gray-900">Good {greet}, {state.clinicianFirstName}</h2>
           <p className="text-sm text-gray-700 mt-1">
@@ -155,7 +157,7 @@ export function StartMyDayBanner() {
 
   // ---- State 2: day in progress ----
   return (
-    <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-2.5 mb-4 flex flex-col sm:flex-row gap-2 sm:gap-4 items-start sm:items-center justify-between">
+    <div className={`rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-2.5 mb-4 flex gap-2 justify-between ${isMobile ? 'flex-col items-start' : 'flex-col sm:flex-row sm:gap-4 items-start sm:items-center'}`}>
       <div className="flex flex-wrap items-center gap-2 text-sm text-emerald-900">
         <span>Day started at</span>
         <EditTimeButton
