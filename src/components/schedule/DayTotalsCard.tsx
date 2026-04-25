@@ -19,11 +19,11 @@ interface StatTileProps {
   value: string;
 }
 
-function StatTile({ label, value }: StatTileProps) {
+function StatTile({ label, value, compact }: StatTileProps & { compact?: boolean }) {
   return (
-    <div className="bg-white border border-gray-200 rounded-xl p-4">
-      <p className="text-[10px] uppercase tracking-widest font-semibold text-gray-400 mb-1">{label}</p>
-      <p className="text-xl font-bold text-gray-900 leading-tight">{value}</p>
+    <div className={`bg-white border border-gray-200 rounded-xl ${compact ? 'p-2.5' : 'p-4'}`}>
+      <p className={`uppercase tracking-widest font-semibold text-gray-400 mb-0.5 ${compact ? 'text-[9px] leading-tight' : 'text-[10px] mb-1'}`}>{label}</p>
+      <p className={`font-bold text-gray-900 leading-tight ${compact ? 'text-sm' : 'text-xl'}`}>{value}</p>
     </div>
   );
 }
@@ -42,6 +42,7 @@ function computeDriveTotals(visits: Visit[]): { minutes: number; miles: number }
 export function DayTotalsCard() {
   const { state } = useSchedule();
   const isMobile = useIsMobile();
+  const isTabletOrSmaller = useIsTabletOrSmaller();
   const visits = state.todayVisits;
 
   const visitsCompleted = visits.filter(v => v.state === 'completed').length;
@@ -59,13 +60,15 @@ export function DayTotalsCard() {
   return (
     <div className="mt-4">
       <p className="text-[10px] uppercase tracking-widest font-semibold text-gray-400 mb-3">Day Totals</p>
-      <div className={`grid gap-3 ${isMobile ? 'grid-cols-2' : 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-6'}`}>
-        <StatTile label="Visits Completed" value={String(visitsCompleted)} />
-        <StatTile label="Visits Remaining" value={String(visitsRemaining)} />
-        <StatTile label="Total Drive Time" value={fmtDuration(driveMinutes)} />
-        <StatTile label="Total Mileage" value={fmtMiles(driveMiles)} />
-        <StatTile label="Actions Attested" value={`${totalAttestedCodes} / ${totalBuddyCodes}`} />
-        <StatTile label="Hours Scheduled" value={fmtDuration(hoursScheduled)} />
+      <div className={`grid ${isTabletOrSmaller ? 'gap-2' : 'gap-3'} ${
+        isMobile ? 'grid-cols-2' : isTabletOrSmaller ? 'grid-cols-3' : 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-6'
+      }`}>
+        <StatTile label="Visits Completed" value={String(visitsCompleted)} compact={isTabletOrSmaller} />
+        <StatTile label="Visits Remaining" value={String(visitsRemaining)} compact={isTabletOrSmaller} />
+        <StatTile label="Total Drive Time" value={fmtDuration(driveMinutes)} compact={isTabletOrSmaller} />
+        <StatTile label="Total Mileage" value={fmtMiles(driveMiles)} compact={isTabletOrSmaller} />
+        <StatTile label="Actions Attested" value={`${totalAttestedCodes} / ${totalBuddyCodes}`} compact={isTabletOrSmaller} />
+        <StatTile label="Hours Scheduled" value={fmtDuration(hoursScheduled)} compact={isTabletOrSmaller} />
       </div>
     </div>
   );

@@ -66,6 +66,8 @@ export interface ScheduleState {
   needsAttentionVisits: Visit[];
   qaRejectionVisits: Visit[];
   clinicianFirstName: string;
+  /** Visit id that was just moved by REORDER_VISIT — used to flash a brief animation on the card. */
+  recentlyReorderedVisitId?: string;
   employmentType: EmploymentType;
   weeklySchedule: WeeklySchedule;
   branchId?: string;
@@ -230,7 +232,8 @@ export type ScheduleAction =
   | { type: 'OPEN_CALENDAR'; date?: string }
   | { type: 'CLOSE_CALENDAR' }
   | { type: 'RESOLVE_NEEDS_ATTENTION'; visitId: string }
-  | { type: 'RESOLVE_QA_REJECTION'; visitId: string };
+  | { type: 'RESOLVE_QA_REJECTION'; visitId: string }
+  | { type: 'CLEAR_RECENTLY_REORDERED' };
 
 const FORWARD: Record<LifecycleState, LifecycleState | null> = {
   unscheduled: 'scheduled',
@@ -355,8 +358,11 @@ export const scheduleReducer = (state: ScheduleState, action: ScheduleAction): S
       return recomputeToday({
         ...state,
         visitsByDate: { ...state.visitsByDate, [state.currentDate]: next },
+        recentlyReorderedVisitId: action.visitId,
       });
     }
+    case 'CLEAR_RECENTLY_REORDERED':
+      return { ...state, recentlyReorderedVisitId: undefined };
     case 'PULL_TO_TODAY': {
       const visit = state.pullableFutureVisits.find(v => v.id === action.visitId);
       if (!visit) return state;

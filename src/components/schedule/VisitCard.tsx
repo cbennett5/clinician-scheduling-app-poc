@@ -18,7 +18,7 @@ import { useSchedule } from '@/state/scheduleStore';
 import { mockDriveTime } from '@/lib/driveTime';
 import { formatTimeOfDay } from '@/lib/formatTime';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
-import { useIsMobile } from '@/viewport/ViewportContext';
+import { useIsMobile, useIsTabletOrSmaller } from '@/viewport/ViewportContext';
 
 function useDriveTimeWarning(visit: Visit): boolean {
   const { state } = useSchedule();
@@ -41,8 +41,15 @@ function useDriveTimeWarning(visit: Visit): boolean {
 }
 
 export function VisitCard({ visit }: { visit: Visit }) {
-  const { dispatch } = useSchedule();
+  const { state, dispatch } = useSchedule();
   const isMobile = useIsMobile();
+  const isTabletOrSmaller = useIsTabletOrSmaller();
+  const justReordered = state.recentlyReorderedVisitId === visit.id;
+  useEffect(() => {
+    if (!justReordered) return;
+    const t = setTimeout(() => dispatch({ type: 'CLEAR_RECENTLY_REORDERED' }), 700);
+    return () => clearTimeout(t);
+  }, [justReordered, dispatch]);
   const isTightSchedule = useDriveTimeWarning(visit);
   const [timeOpen, setTimeOpen] = useState(false);
   const [mileageOpen, setMileageOpen] = useState(false);
@@ -121,7 +128,7 @@ export function VisitCard({ visit }: { visit: Visit }) {
   // ----- Mobile (always uses compact header; expanded just appends details) -----
   if (isMobile) {
     return (
-      <div className="bg-white border border-gray-200 rounded-xl p-3 shadow-sm">
+      <div className={`bg-white border border-gray-200 rounded-xl p-3 shadow-sm transition-all duration-300 ${justReordered ? 'ring-2 ring-blue-400 scale-[1.02] shadow-md' : ''}`}>
         {/* Row 1: time · name · status */}
         <div className="flex items-center gap-2 mb-2">
           <span className="text-xs font-semibold tabular-nums text-gray-700 shrink-0 w-12">
@@ -205,7 +212,7 @@ export function VisitCard({ visit }: { visit: Visit }) {
 
   // ----- Desktop full card -----
   return (
-    <div className="bg-white border border-gray-200 rounded-xl p-4 shadow-sm">
+    <div className={`bg-white border border-gray-200 rounded-xl p-4 shadow-sm transition-all duration-300 ${justReordered ? 'ring-2 ring-blue-400 scale-[1.01] shadow-md' : ''}`}>
       <div className="flex items-start gap-3">
         <div className="w-16 text-sm font-medium text-gray-900 tabular-nums">
           {visit.state === 'unscheduled' ? (
@@ -218,13 +225,14 @@ export function VisitCard({ visit }: { visit: Visit }) {
             <div className="flex items-center gap-2 shrink-0 flex-wrap justify-end">
               <StatusPill state={visit.state} responsive />
               {visit.state === 'in_progress' ? (
-                <InProgressActions visitId={visit.id} codes={visit.buddyCodes} />
+                <InProgressActions visitId={visit.id} codes={visit.buddyCodes} compact={isTabletOrSmaller} />
               ) : (
                 <LifecycleActionButton
                   state={visit.state}
                   onClick={handleAction}
                   disabled={blockedFromCloseout}
                   disabledReason={blockedFromCloseout ? `Attest ${unattestedCount} required action${unattestedCount !== 1 ? 's' : ''} before marking documentation complete` : undefined}
+                  compact={isTabletOrSmaller}
                 />
               )}
               {OverflowMenu}

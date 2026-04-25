@@ -176,11 +176,37 @@ function VisitsSummary({ visits, currentId }: { visits: Visit[]; currentId?: str
         const time = formatTimeOfDay(v.startTime);
         const isCurrent = v.id === currentId;
         const isDone = v.state === 'completed' || v.state === 'completed_no_docs';
+        const isMissedOrCanceled = v.state === 'missed' || v.state === 'canceled';
+        const dimmed = isDone || isMissedOrCanceled;
+
+        const rowClasses = isCurrent
+          ? 'bg-blue-50 border border-blue-300 ring-1 ring-blue-200'
+          : dimmed
+          ? 'opacity-50'
+          : '';
+
+        const indicatorClasses = isDone
+          ? 'bg-emerald-100 text-emerald-700'
+          : isMissedOrCanceled
+          ? 'bg-gray-200 text-gray-400 line-through'
+          : isCurrent
+          ? 'bg-blue-600 text-white ring-2 ring-blue-300 ring-offset-1'
+          : 'bg-gray-100 text-gray-600';
+
+        const nameClasses = isCurrent
+          ? 'text-sm font-semibold text-blue-900 break-words min-w-0 flex-1'
+          : dimmed
+          ? 'text-sm text-gray-500 line-through break-words min-w-0 flex-1'
+          : 'text-sm text-gray-900 break-words min-w-0 flex-1';
+
         return (
-          <li key={v.id} className={`flex items-center gap-3 px-2 py-1.5 rounded ${isCurrent ? 'bg-blue-50' : ''}`}>
-            <span className={`w-5 h-5 rounded-full flex items-center justify-center text-xs font-semibold shrink-0 ${isDone ? 'bg-emerald-100 text-emerald-700' : isCurrent ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-600'}`}>{i + 1}</span>
-            <span className="text-xs text-gray-500 tabular-nums w-16 shrink-0">{time}</span>
-            <span className="text-sm text-gray-900 break-words min-w-0 flex-1">{v.patient.name}</span>
+          <li key={v.id} className={`flex items-center gap-3 px-2 py-1.5 rounded ${rowClasses}`}>
+            <span className={`w-5 h-5 rounded-full flex items-center justify-center text-xs font-semibold shrink-0 ${indicatorClasses}`}>{i + 1}</span>
+            <span className={`text-xs tabular-nums w-16 shrink-0 ${dimmed ? 'text-gray-400' : 'text-gray-500'}`}>{time}</span>
+            <span className={nameClasses}>{v.patient.name}</span>
+            {isCurrent && (
+              <span className="text-[9px] uppercase tracking-wide font-bold text-blue-600 bg-white px-1.5 py-0.5 rounded shrink-0">Now</span>
+            )}
           </li>
         );
       })}
