@@ -1,6 +1,7 @@
+import { useState } from 'react';
 import { useSchedule } from '@/state/scheduleStore';
 import type { Visit } from '@/data/types';
-import { Navigation, Phone, Car, Mic } from 'lucide-react';
+import { Navigation, Phone, Car, Mic, PanelRightClose, PanelRightOpen } from 'lucide-react';
 import { phoneHref, addressHref } from '@/lib/contactHref';
 import { MockRouteMap } from './MockRouteMap';
 
@@ -74,8 +75,36 @@ export function RightHandPanel() {
   const visits = state.todayVisits;
   const current = visits.find(v => v.state === 'in_progress');
   const next = visits.find(v => v.state === 'scheduled' || v.state === 'confirmed');
+  const [collapsed, setCollapsed] = useState(false);
+
+  if (collapsed) {
+    return (
+      <aside className="w-12 shrink-0 border-l border-gray-200 bg-white flex flex-col items-center pt-4 gap-3">
+        <button
+          onClick={() => setCollapsed(false)}
+          className="p-2 hover:bg-gray-100 rounded-lg text-gray-600"
+          title="Expand panel"
+          aria-label="Expand panel"
+        >
+          <PanelRightOpen className="w-5 h-5" />
+        </button>
+        <div className="text-[10px] uppercase tracking-widest text-gray-400 font-semibold rotate-180" style={{ writingMode: 'vertical-rl' }}>
+          Next Up · Route · Visits
+        </div>
+      </aside>
+    );
+  }
+
   return (
-    <aside className="w-80 shrink-0 p-6 border-l border-gray-200 bg-white space-y-6 overflow-auto">
+    <aside className="w-80 shrink-0 p-6 border-l border-gray-200 bg-white space-y-6 overflow-auto relative">
+      <button
+        onClick={() => setCollapsed(true)}
+        className="absolute top-3 right-3 p-1.5 hover:bg-gray-100 rounded-lg text-gray-500"
+        title="Collapse panel"
+        aria-label="Collapse panel"
+      >
+        <PanelRightClose className="w-4 h-4" />
+      </button>
       <div>
         <p className="text-xs uppercase tracking-wide text-gray-400 font-semibold mb-3">Next Up</p>
         <NextUp next={next} current={current} />
