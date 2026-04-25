@@ -181,6 +181,9 @@ export function VisitCard({ visit }: { visit: Visit }) {
           <p className="mt-2 text-[11px] text-amber-700">⚠ {unattestedCount} required action{unattestedCount !== 1 ? 's' : ''} not attested</p>
         )}
 
+        {/* Visit notes — always visible on mobile (saved note shows; otherwise small "+ Add a note" link) */}
+        <VisitNotes visitId={visit.id} notes={visit.notes} />
+
         {/* Expanded details */}
         {mobileExpanded && (
           <div className="mt-3 pt-3 border-t border-gray-100 space-y-2">
@@ -192,7 +195,6 @@ export function VisitCard({ visit }: { visit: Visit }) {
               )}
             </div>
             <RequiredActions visitId={visit.id} codes={visit.buddyCodes} visitState={visit.state} />
-            <VisitNotes visitId={visit.id} notes={visit.notes} />
             <div className="pt-2 border-t border-gray-100">
               <button
                 onClick={() => setDetailsOpen(o => !o)}
