@@ -22,7 +22,6 @@ const DEFAULT_WIDTH = 360;
 
 function NextUp({ next, current, prev }: { next?: Visit; current?: Visit; prev?: Visit }) {
   const { dispatch } = useSchedule();
-  const [detailsOpen, setDetailsOpen] = useState(false);
   if (!next) return <div className="text-sm text-gray-500">No upcoming visits.</div>;
 
   const openModal = (modalType: 'open-visit' | 'view-docs') =>
@@ -143,23 +142,18 @@ function NextUp({ next, current, prev }: { next?: Visit; current?: Visit; prev?:
       </div>
 
       {/* Full patient details — collapsed by default; clinician opens when needed */}
-      <div>
-        <button
-          onClick={() => setDetailsOpen(o => !o)}
-          className="w-full flex items-center justify-between text-[10px] uppercase tracking-widest text-gray-400 font-semibold hover:text-gray-600 transition-colors"
-          aria-expanded={detailsOpen}
-        >
+      <details className="group">
+        <summary className="list-none [&::-webkit-details-marker]:hidden marker:hidden w-full flex items-center justify-between text-[10px] uppercase tracking-widest text-gray-400 font-semibold hover:text-gray-600 transition-colors cursor-pointer select-none">
           <span>Patient Details</span>
           <span className="text-xs normal-case tracking-normal text-blue-600 font-medium">
-            {detailsOpen ? 'Hide ▲' : 'Show ▼'}
+            <span className="group-open:hidden">Show ▼</span>
+            <span className="hidden group-open:inline">Hide ▲</span>
           </span>
-        </button>
-        {detailsOpen && (
-          <div className="mt-2">
-            <PatientDetailsPanel patient={next.patient} />
-          </div>
-        )}
-      </div>
+        </summary>
+        <div className="mt-2">
+          <PatientDetailsPanel patient={next.patient} />
+        </div>
+      </details>
     </div>
   );
 }
