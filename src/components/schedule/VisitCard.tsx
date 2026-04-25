@@ -143,6 +143,15 @@ export function VisitCard({ visit }: { visit: Visit }) {
             {mobileExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
           </button>
         </div>
+        {/* Always-visible address + phone */}
+        <div className="mt-2 text-xs text-gray-600 space-y-1">
+          <a href={addressHref(visit.patient.address)} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 hover:text-blue-600 hover:underline">
+            <MapPin className="w-3 h-3 shrink-0" /> <span className="truncate">{visit.patient.address}</span>
+          </a>
+          <a href={phoneHref(visit.patient.phone)} className="flex items-center gap-1.5 hover:text-blue-600 hover:underline">
+            <Phone className="w-3 h-3 shrink-0" /> {visit.patient.phone}
+          </a>
+        </div>
         {/* Always-visible warnings */}
         {isTightSchedule && (
           <p className="mt-2 text-[11px] text-amber-700">⚠ Tight schedule</p>
@@ -154,14 +163,6 @@ export function VisitCard({ visit }: { visit: Visit }) {
         {/* Expanded details */}
         {mobileExpanded && (
           <div className="mt-3 pt-3 border-t border-gray-100 space-y-2">
-            <div className="text-xs text-gray-600 space-y-1">
-              <a href={addressHref(visit.patient.address)} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 hover:text-blue-600 hover:underline">
-                <MapPin className="w-3 h-3 shrink-0" /> {visit.patient.address}
-              </a>
-              <a href={phoneHref(visit.patient.phone)} className="flex items-center gap-1.5 hover:text-blue-600 hover:underline">
-                <Phone className="w-3 h-3 shrink-0" /> {visit.patient.phone}
-              </a>
-            </div>
             <div className="flex items-center gap-2 flex-wrap">
               <span className="bg-gray-100 text-gray-700 text-xs font-medium px-2 py-0.5 rounded">{visit.serviceCode}</span>
               <EditableDuration visitId={visit.id} durationMinutes={visit.durationMinutes} />
@@ -201,7 +202,7 @@ export function VisitCard({ visit }: { visit: Visit }) {
           <div className="flex items-center justify-between gap-2 mb-1">
             <h3 className="text-base font-semibold text-gray-900 truncate">{visit.patient.name}</h3>
             <div className="flex items-center gap-2 shrink-0">
-              <StatusPill state={visit.state} />
+              <StatusPill state={visit.state} responsive />
               <LifecycleActionButton
                 state={visit.state}
                 onClick={handleAction}

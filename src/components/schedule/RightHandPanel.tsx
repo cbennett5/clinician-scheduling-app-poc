@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useSchedule } from '@/state/scheduleStore';
 import type { Visit } from '@/data/types';
 import { Navigation, Phone, Car, Mic, PanelRightClose, PanelRightOpen } from 'lucide-react';
@@ -75,7 +75,17 @@ export function RightHandPanel() {
   const visits = state.todayVisits;
   const current = visits.find(v => v.state === 'in_progress');
   const next = visits.find(v => v.state === 'scheduled' || v.state === 'confirmed');
-  const [collapsed, setCollapsed] = useState(false);
+  // Auto-collapse below `lg` breakpoint (1024px). Manual toggle works at any width;
+  // resizing across the threshold also updates state.
+  const [collapsed, setCollapsed] = useState(() =>
+    typeof window !== 'undefined' && window.innerWidth < 1024
+  );
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 1023px)');
+    const handler = (e: MediaQueryListEvent) => setCollapsed(e.matches);
+    mq.addEventListener('change', handler);
+    return () => mq.removeEventListener('change', handler);
+  }, []);
 
   if (collapsed) {
     return (

@@ -228,7 +228,9 @@ export type ScheduleAction =
   | { type: 'UPDATE_VISIT_RESTRICTION'; restriction: VisitRestriction }
   | { type: 'DELETE_VISIT_RESTRICTION'; id: string }
   | { type: 'OPEN_CALENDAR'; date?: string }
-  | { type: 'CLOSE_CALENDAR' };
+  | { type: 'CLOSE_CALENDAR' }
+  | { type: 'RESOLVE_NEEDS_ATTENTION'; visitId: string }
+  | { type: 'RESOLVE_QA_REJECTION'; visitId: string };
 
 const FORWARD: Record<LifecycleState, LifecycleState | null> = {
   unscheduled: 'scheduled',

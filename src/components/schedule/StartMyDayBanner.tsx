@@ -94,7 +94,7 @@ export function StartMyDayBanner() {
           </p>
           {visits.length > 0 && (
             <div className="mt-2.5">
-              <StatusPills visits={visits} />
+              <StatusPills visits={visits} oneLine />
             </div>
           )}
         </div>
@@ -141,7 +141,7 @@ export function StartMyDayBanner() {
           <AlertTriangle className="w-6 h-6 text-amber-600 shrink-0 mt-0.5" />
           <div className="flex-1 min-w-0">
             <h2 className="text-base font-semibold text-amber-900">Day ended with {openVisits.length} open item{openVisits.length !== 1 ? 's' : ''}</h2>
-            <div className="mt-2"><StatusPills visits={visits} onlyNonTerminal /></div>
+            <div className="mt-2"><StatusPills visits={visits} onlyNonTerminal oneLine /></div>
           </div>
           <div className="flex flex-col items-end gap-1.5">
             <button
@@ -165,7 +165,7 @@ export function StartMyDayBanner() {
           onSave={(t) => dispatch({ type: 'EDIT_DAY_START_TIME', date: today, startTime: t })}
         />
         <span className="text-emerald-700/60">·</span>
-        <StatusPills visits={visits} />
+        <StatusPills visits={visits} oneLine />
       </div>
       <button
         onClick={() => dispatch({ type: 'END_DAY', date: today, endTime: nowHHMM() })}
