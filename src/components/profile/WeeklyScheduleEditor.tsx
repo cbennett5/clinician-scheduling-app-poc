@@ -96,12 +96,7 @@ export default function WeeklyScheduleEditor({ showOnCall = true }: Props) {
                     >
                       +
                     </button>
-                    <span
-                      className="text-xs text-gray-500"
-                      title="1 point ≈ 1 visit of average complexity."
-                    >
-                      pts ℹ
-                    </span>
+                    <span className="text-xs text-gray-500">pts</span>
                   </div>
 
                 </>
