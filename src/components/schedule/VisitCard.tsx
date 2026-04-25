@@ -102,8 +102,8 @@ export function VisitCard({ visit }: { visit: Visit }) {
     </DropdownMenu>
   );
 
-  // ----- Mobile collapsed (default on mobile) -----
-  if (isMobile && !mobileExpanded) {
+  // ----- Mobile (always uses compact header; expanded just appends details) -----
+  if (isMobile) {
     return (
       <div className="bg-white border border-gray-200 rounded-xl p-3 shadow-sm">
         {/* Row 1: time · name · status */}
@@ -118,7 +118,7 @@ export function VisitCard({ visit }: { visit: Visit }) {
         </div>
         {/* Row 2: action button + menu + expand */}
         <div className="flex items-center gap-2">
-          <div className="flex-1">
+          <div className="flex-1 min-w-0">
             <LifecycleActionButton
               state={visit.state}
               onClick={handleAction}
@@ -130,37 +130,61 @@ export function VisitCard({ visit }: { visit: Visit }) {
           </div>
           {OverflowMenu}
           <button
-            onClick={() => setMobileExpanded(true)}
+            onClick={() => setMobileExpanded(e => !e)}
             className="p-1.5 hover:bg-gray-100 rounded text-gray-500"
-            aria-label="Expand visit"
+            aria-label={mobileExpanded ? 'Collapse visit' : 'Expand visit'}
           >
-            <ChevronDown className="w-4 h-4" />
+            {mobileExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
           </button>
         </div>
-        {/* Tight-schedule warning visible even when collapsed */}
+        {/* Always-visible warnings */}
         {isTightSchedule && (
           <p className="mt-2 text-[11px] text-amber-700">⚠ Tight schedule</p>
         )}
-        {/* Required-actions blocker hint visible even when collapsed */}
         {blockedFromCloseout && (
           <p className="mt-2 text-[11px] text-amber-700">⚠ {unattestedCount} required action{unattestedCount !== 1 ? 's' : ''} not attested</p>
+        )}
+
+        {/* Expanded details */}
+        {mobileExpanded && (
+          <div className="mt-3 pt-3 border-t border-gray-100 space-y-2">
+            <div className="text-xs text-gray-600 space-y-1">
+              <a href={addressHref(visit.patient.address)} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 hover:text-blue-600 hover:underline">
+                <MapPin className="w-3 h-3 shrink-0" /> {visit.patient.address}
+              </a>
+              <a href={phoneHref(visit.patient.phone)} className="flex items-center gap-1.5 hover:text-blue-600 hover:underline">
+                <Phone className="w-3 h-3 shrink-0" /> {visit.patient.phone}
+              </a>
+            </div>
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="bg-gray-100 text-gray-700 text-xs font-medium px-2 py-0.5 rounded">{visit.serviceCode}</span>
+              <EditableDuration visitId={visit.id} durationMinutes={visit.durationMinutes} />
+              {visit.buddyCodes.length > 0 && (
+                <span className="text-xs text-gray-500">· {visit.buddyCodes.length} required action{visit.buddyCodes.length !== 1 ? 's' : ''}</span>
+              )}
+            </div>
+            <RequiredActions visitId={visit.id} codes={visit.buddyCodes} visitState={visit.state} />
+            <VisitNotes visitId={visit.id} notes={visit.notes} />
+            <div className="pt-2 border-t border-gray-100">
+              <button
+                onClick={() => setDetailsOpen(o => !o)}
+                className="text-xs font-medium text-blue-600 hover:underline inline-flex items-center gap-1"
+              >
+                {detailsOpen ? 'Hide patient details' : 'View patient details'}
+                <span className="text-[10px]">{detailsOpen ? '▲' : '▼'}</span>
+              </button>
+            </div>
+            {detailsOpen && <PatientDetailsPanel patient={visit.patient} />}
+          </div>
         )}
         {Modals}
       </div>
     );
   }
 
-  // ----- Full card (desktop, or mobile-expanded) -----
+  // ----- Desktop full card -----
   return (
     <div className="bg-white border border-gray-200 rounded-xl p-4 shadow-sm">
-      {isMobile && (
-        <button
-          onClick={() => setMobileExpanded(false)}
-          className="mb-2 inline-flex items-center gap-1 text-xs text-gray-500 hover:text-gray-700"
-        >
-          <ChevronUp className="w-3.5 h-3.5" /> Collapse
-        </button>
-      )}
       <div className="flex items-start gap-3">
         <div className="w-16 text-sm font-medium text-gray-900 tabular-nums">
           {visit.state === 'unscheduled' ? (
