@@ -13,6 +13,7 @@ import { VisitNotes } from './VisitNotes';
 import { EditableDuration } from './EditableDuration';
 import { PatientDetailsPanel } from './PatientDetailsPanel';
 import { VisitOverflowMenu } from './VisitOverflowMenu';
+import { formatTimeOfDay } from '@/lib/formatTime';
 
 const MIN_WIDTH = 280;
 const MAX_WIDTH = 600;
@@ -21,20 +22,19 @@ const DEFAULT_WIDTH = 360;
 function NextUp({ next, current, prev }: { next?: Visit; current?: Visit; prev?: Visit }) {
   const { dispatch } = useSchedule();
   if (!next) return <div className="text-sm text-gray-500">No upcoming visits.</div>;
-  const time = next.startTime ? new Date(next.startTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true }) : '—';
+  const time = formatTimeOfDay(next.startTime);
 
   const driveOrigin = current ?? prev;
   const driveMinutes = driveOrigin ? mockDriveTime(driveOrigin, next).minutes : 18;
   const driveMiles = driveOrigin ? mockDriveTime(driveOrigin, next).miles : 4.2;
   let leaveByLabel = '—';
   if (next.startTime) {
-    const [datePart, timePart] = next.startTime.split('T');
+    const [, timePart] = next.startTime.split('T');
     const [h, m] = timePart.slice(0, 5).split(':').map(Number);
     const totalMin = h * 60 + m - driveMinutes;
     const lh = Math.floor(((totalMin % (24 * 60)) + 24 * 60) % (24 * 60) / 60);
     const lm = ((totalMin % 60) + 60) % 60;
-    leaveByLabel = new Date(`${datePart}T${String(lh).padStart(2, '0')}:${String(lm).padStart(2, '0')}`)
-      .toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true });
+    leaveByLabel = formatTimeOfDay(`${String(lh).padStart(2, '0')}:${String(lm).padStart(2, '0')}`);
   }
 
   const unattestedCount = next.buddyCodes.filter(c => !c.attested).length;
@@ -158,7 +158,7 @@ function VisitsSummary({ visits, currentId }: { visits: Visit[]; currentId?: str
   return (
     <ol className="space-y-1.5">
       {visits.map((v, i) => {
-        const time = v.startTime ? new Date(v.startTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true }) : '—';
+        const time = formatTimeOfDay(v.startTime);
         const isCurrent = v.id === currentId;
         const isDone = v.state === 'completed' || v.state === 'completed_no_docs';
         return (
@@ -237,57 +237,56 @@ export function RightHandPanel() {
     };
   }, []);
 
-  if (collapsed) {
-    return (
-      <aside className="w-12 shrink-0 border-l border-gray-200 bg-white flex flex-col items-center pt-4 gap-3">
-        <button
-          onClick={() => setCollapsed(false)}
-          className="p-2 hover:bg-gray-100 rounded-lg text-gray-600"
-          title="Expand panel"
-          aria-label="Expand panel"
-        >
-          <PanelRightOpen className="w-5 h-5" />
-        </button>
-        <div className="text-[10px] uppercase tracking-widest text-gray-400 font-semibold rotate-180" style={{ writingMode: 'vertical-rl' }}>
-          Next Up · Route · Visits
-        </div>
-      </aside>
-    );
-  }
-
   return (
     <aside
-      className="shrink-0 border-l border-gray-200 bg-white relative flex"
-      style={{ width: `${width}px` }}
+      className="shrink-0 border-l border-gray-200 bg-white relative flex overflow-hidden transition-[width] duration-300 ease-out"
+      style={{ width: collapsed ? '48px' : `${width}px` }}
     >
-      <div
-        onMouseDown={onMouseDown}
-        className="w-1 hover:w-1.5 hover:bg-blue-300 cursor-col-resize transition-all bg-transparent shrink-0"
-        title="Drag to resize"
-        aria-label="Resize panel"
-      />
-      <div className="flex-1 p-5 space-y-6 overflow-auto relative min-w-0">
+      {collapsed ? (
+        // Rail: entire surface clickable to expand
         <button
-          onClick={() => setCollapsed(true)}
-          className="absolute top-3 right-3 p-1.5 hover:bg-gray-100 rounded-lg text-gray-500 z-10"
-          title="Collapse panel"
-          aria-label="Collapse panel"
+          onClick={() => setCollapsed(false)}
+          className="w-full h-full flex flex-col items-center pt-4 gap-3 hover:bg-blue-50 transition-colors group"
+          title="Click anywhere to expand panel"
+          aria-label="Expand panel"
         >
-          <PanelRightClose className="w-4 h-4" />
+          <PanelRightOpen className="w-5 h-5 text-gray-600 group-hover:text-blue-600 transition-colors" />
+          <div className="text-[10px] uppercase tracking-widest text-gray-400 group-hover:text-blue-600 font-semibold rotate-180 transition-colors" style={{ writingMode: 'vertical-rl' }}>
+            Next Up · Route · Visits
+          </div>
         </button>
-        <div>
-          <p className="text-xs uppercase tracking-wide text-gray-400 font-semibold mb-3">{active ? 'In Focus' : 'Next Up'}</p>
-          <NextUp next={next} current={current} prev={prev} />
-        </div>
-        <div>
-          <p className="text-xs uppercase tracking-wide text-gray-400 font-semibold mb-3">Route Preview</p>
-          <MockRouteMap />
-        </div>
-        <div>
-          <p className="text-xs uppercase tracking-wide text-gray-400 font-semibold mb-3">Today's Visits ({visits.length})</p>
-          <VisitsSummary visits={visits} currentId={current?.id} />
-        </div>
-      </div>
+      ) : (
+        <>
+          <div
+            onMouseDown={onMouseDown}
+            className="w-1 hover:w-1.5 hover:bg-blue-300 cursor-col-resize transition-all bg-transparent shrink-0"
+            title="Drag to resize · drag past min width to collapse"
+            aria-label="Resize panel"
+          />
+          <div className="flex-1 p-5 space-y-6 overflow-auto relative min-w-0">
+            <button
+              onClick={() => setCollapsed(true)}
+              className="absolute top-3 right-3 p-1.5 hover:bg-gray-100 rounded-lg text-gray-500 z-10"
+              title="Collapse panel"
+              aria-label="Collapse panel"
+            >
+              <PanelRightClose className="w-4 h-4" />
+            </button>
+            <div>
+              <p className="text-xs uppercase tracking-wide text-gray-400 font-semibold mb-3">{active ? 'In Focus' : 'Next Up'}</p>
+              <NextUp next={next} current={current} prev={prev} />
+            </div>
+            <div>
+              <p className="text-xs uppercase tracking-wide text-gray-400 font-semibold mb-3">Route Preview</p>
+              <MockRouteMap />
+            </div>
+            <div>
+              <p className="text-xs uppercase tracking-wide text-gray-400 font-semibold mb-3">Today's Visits ({visits.length})</p>
+              <VisitsSummary visits={visits} currentId={current?.id} />
+            </div>
+          </div>
+        </>
+      )}
     </aside>
   );
 }
