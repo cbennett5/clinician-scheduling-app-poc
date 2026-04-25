@@ -6,6 +6,7 @@ import { DECLINE_RESCHEDULE_REASONS } from '@/data/declineReasons';
 import { MapPin, Phone, AlertTriangle } from 'lucide-react';
 import { phoneHref, addressHref } from '@/lib/contactHref';
 import { CLINICIAN_CERTS } from '@/data/mockData';
+import { AcceptInsertModal } from '@/components/modals/AcceptInsertModal';
 
 // ---------------------------------------------------------------------------
 // Cert gating helpers
@@ -63,6 +64,7 @@ function UnconfirmedCard({ visit }: { visit: Visit }) {
   const { dispatch } = useSchedule();
   const [declineOpen, setDeclineOpen] = useState(false);
   const [rescheduleOpen, setRescheduleOpen] = useState(false);
+  const [acceptOpen, setAcceptOpen] = useState(false);
 
   const requirements = visit.visitRequirements ?? [];
   const missingCerts = requirements.length > 0 ? getMissingCerts(requirements) : [];
@@ -107,7 +109,7 @@ function UnconfirmedCard({ visit }: { visit: Visit }) {
         >
           <button
             onClick={() => {
-              if (!hasMissingCerts) dispatch({ type: 'ACCEPT_VISIT', visitId: visit.id });
+              if (!hasMissingCerts) setAcceptOpen(true);
             }}
             disabled={hasMissingCerts}
             className={`w-full text-sm font-medium py-2 rounded-lg transition-colors ${
@@ -148,6 +150,7 @@ function UnconfirmedCard({ visit }: { visit: Visit }) {
         groups={DECLINE_RESCHEDULE_REASONS}
         onSubmit={(reason, notes) => dispatch({ type: 'RESCHEDULE_VISIT', visitId: visit.id, reason, notes })}
       />
+      <AcceptInsertModal open={acceptOpen} onOpenChange={setAcceptOpen} visit={visit} />
     </>
   );
 }
