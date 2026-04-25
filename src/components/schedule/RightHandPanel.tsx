@@ -55,6 +55,14 @@ function NextUp({ next, current, prev }: { next?: Visit; current?: Visit; prev?:
     }
   };
 
+  const handleMarkEnRoute = () => {
+    if (next.state === 'scheduled') {
+      // Confirm first then mark en route in one click — common shortcut.
+      dispatch({ type: 'CONFIRM_VISIT', visitId: next.id });
+    }
+    dispatch({ type: 'MARK_EN_ROUTE', visitId: next.id });
+  };
+
   return (
     <div className="space-y-3">
       {current && current.id !== next.id && (
