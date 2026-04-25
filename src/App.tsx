@@ -8,6 +8,7 @@ import ProfileWeeklySchedule from '@/pages/ProfileWeeklySchedule';
 import SkillsPage from '@/pages/SkillsPage';
 import ServiceAreaPage from '@/pages/ServiceAreaPage';
 import VisitRestrictionsPage from '@/pages/VisitRestrictionsPage';
+import ClinicianStatsPage from '@/pages/ClinicianStatsPage';
 import { MonthCalendarModal } from '@/components/calendar/MonthCalendarModal';
 import { ViewportProvider, useIsMobile } from '@/viewport/ViewportContext';
 import { ViewportToggle } from '@/viewport/ViewportToggle';
@@ -35,6 +36,7 @@ function Sidebar({ onOpenCalendar }: { onOpenCalendar: () => void }) {
         <CalendarDays className="w-3.5 h-3.5 shrink-0" />
         Calendar
       </button>
+      {link('/stats', 'Clinician Stats')}
       {link('/onboarding', 'Onboarding')}
       <div className="text-[10px] uppercase tracking-wide text-gray-400 px-4 pt-3 pb-1 mt-2">Profile</div>
       {link('/profile', 'Weekly Schedule')}

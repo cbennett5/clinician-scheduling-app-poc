@@ -1043,19 +1043,25 @@ export function MonthCalendarModal({ open, onOpenChange, initialDate }: MonthCal
         `}>
           {isMobile ? (
             <>
-              {/* Mobile order: totals, legend, close */}
-              {/* Monthly Totals — full width, large readable numbers */}
-              <div className="flex items-center justify-around bg-gray-50 rounded-xl px-4 py-3 w-full">
-                <div className="text-center">
-                  <div className="text-[10px] uppercase tracking-wide text-gray-400 font-semibold">Drive Time</div>
-                  <div className="text-base font-bold text-gray-800 mt-0.5">{formatMinutes(totals.driveMinutes)}</div>
+              {/* Mobile order: totals (only when not searching), legend, close */}
+              {!isSearching && (
+                <div className="bg-gray-50 rounded-xl px-4 py-3 w-full">
+                  <div className="text-center text-[10px] uppercase tracking-wide text-gray-500 font-semibold mb-1">
+                    {formatMonthYear(viewYear, viewMonth)} totals
+                  </div>
+                  <div className="flex items-center justify-around">
+                    <div className="text-center">
+                      <div className="text-[10px] uppercase tracking-wide text-gray-400 font-semibold">Drive Time</div>
+                      <div className="text-base font-bold text-gray-800 mt-0.5">{formatMinutes(totals.driveMinutes)}</div>
+                    </div>
+                    <div className="w-px h-8 bg-gray-200" />
+                    <div className="text-center">
+                      <div className="text-[10px] uppercase tracking-wide text-gray-400 font-semibold">Mileage</div>
+                      <div className="text-base font-bold text-gray-800 mt-0.5">{totals.driveMiles.toFixed(1)} mi</div>
+                    </div>
+                  </div>
                 </div>
-                <div className="w-px h-8 bg-gray-200" />
-                <div className="text-center">
-                  <div className="text-[10px] uppercase tracking-wide text-gray-400 font-semibold">Mileage</div>
-                  <div className="text-base font-bold text-gray-800 mt-0.5">{totals.driveMiles.toFixed(1)} mi</div>
-                </div>
-              </div>
+              )}
 
               {/* Legend */}
               <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -1098,18 +1104,23 @@ export function MonthCalendarModal({ open, onOpenChange, initialDate }: MonthCal
                 </div>
               </div>
 
-              {/* Monthly Totals */}
-              <div className="flex items-center gap-6 bg-gray-50 rounded-xl px-4 py-2">
-                <div className="text-center">
-                  <div className="text-[10px] uppercase tracking-wide text-gray-400 font-semibold">Drive Time</div>
-                  <div className="text-sm font-bold text-gray-800 mt-0.5">{formatMinutes(totals.driveMinutes)}</div>
+              {/* Monthly Totals — hidden during patient search */}
+              {!isSearching && (
+                <div className="flex items-center gap-3 bg-gray-50 rounded-xl px-4 py-2">
+                  <div className="text-[10px] uppercase tracking-wide text-gray-500 font-semibold border-r border-gray-300 pr-3">
+                    {formatMonthYear(viewYear, viewMonth)}<br/>totals
+                  </div>
+                  <div className="text-center">
+                    <div className="text-[10px] uppercase tracking-wide text-gray-400 font-semibold">Drive Time</div>
+                    <div className="text-sm font-bold text-gray-800 mt-0.5">{formatMinutes(totals.driveMinutes)}</div>
+                  </div>
+                  <div className="w-px h-8 bg-gray-200" />
+                  <div className="text-center">
+                    <div className="text-[10px] uppercase tracking-wide text-gray-400 font-semibold">Mileage</div>
+                    <div className="text-sm font-bold text-gray-800 mt-0.5">{totals.driveMiles.toFixed(1)} mi</div>
+                  </div>
                 </div>
-                <div className="w-px h-8 bg-gray-200" />
-                <div className="text-center">
-                  <div className="text-[10px] uppercase tracking-wide text-gray-400 font-semibold">Mileage</div>
-                  <div className="text-sm font-bold text-gray-800 mt-0.5">{totals.driveMiles.toFixed(1)} mi</div>
-                </div>
-              </div>
+              )}
 
               {/* Close button */}
               <button

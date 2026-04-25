@@ -108,11 +108,12 @@ const todayVisits: Visit[] = [
     serviceCode: 'SN11', durationMinutes: 45,
     startTime: `${TODAY}T14:30`, endTime: `${TODAY}T15:15`,
     state: 'completed_no_docs',
+    // Buddy codes were attested during the visit; only the narrative documentation is still pending.
     buddyCodes: [
-      buddy('SN-INJECT', 'Injection', 'Injection due'),
-      buddy('SN-PROC', 'Procedure', 'Procedure due'),
+      buddyAttested('SN-INJECT', 'Injection', 'Injection due', `${TODAY}T14:50`),
+      buddyAttested('SN-PROC', 'Procedure', 'Procedure due', `${TODAY}T15:05`),
     ],
-    documentationProgress: 0,
+    documentationProgress: 35,
   },
   {
     id: 'v7',

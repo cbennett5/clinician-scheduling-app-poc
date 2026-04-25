@@ -59,13 +59,18 @@ export function ReasonModal({
             </div>
           ))}
         </div>
-        <textarea
-          value={notes}
-          onChange={(e) => setNotes(e.target.value)}
-          placeholder={isOther ? 'Required' : 'Additional notes (optional)'}
-          className="w-full mt-3 border border-gray-200 rounded-lg p-2 text-sm"
-          rows={2}
-        />
+        <div className="mt-3">
+          <label className="text-xs uppercase tracking-wide text-gray-500 font-semibold mb-1.5 block">
+            Note to scheduler {isOther && <span className="text-red-600">*</span>}
+          </label>
+          <textarea
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            placeholder={isOther ? 'Required — describe the situation' : 'Optional — add any context the scheduler should know'}
+            className="w-full border border-gray-200 rounded-lg p-2 text-sm"
+            rows={3}
+          />
+        </div>
         <DialogFooter>
           <button onClick={() => onOpenChange(false)} className="px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 rounded-lg">Cancel</button>
           <button onClick={submit} disabled={disabled} className={`px-4 py-2 text-sm font-medium text-white rounded-lg disabled:bg-gray-300 ${submitClass}`}>{submitLabel}</button>

@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import type { Visit } from '@/data/types';
 import { StatusPill } from './StatusPill';
 import { LifecycleActionButton } from './LifecycleActionButton';
+import { InProgressActions } from './InProgressActions';
 import { TimeAssignmentModal } from '@/components/modals/TimeAssignmentModal';
 import { MileageModal } from '@/components/modals/MileageModal';
 import { MarkMissedModal } from '@/components/modals/MarkMissedModal';
@@ -133,14 +134,18 @@ export function VisitCard({ visit }: { visit: Visit }) {
         {/* Row 2: action button + menu + expand */}
         <div className="flex items-center gap-2">
           <div className="flex-1 min-w-0">
-            <LifecycleActionButton
-              state={visit.state}
-              onClick={handleAction}
-              disabled={blockedFromCloseout}
-              disabledReason={blockedFromCloseout ? `Attest ${unattestedCount} required action${unattestedCount !== 1 ? 's' : ''} first` : undefined}
-              compact
-              fullWidth
-            />
+            {visit.state === 'in_progress' ? (
+              <InProgressActions visitId={visit.id} unattestedCount={unattestedCount} compact />
+            ) : (
+              <LifecycleActionButton
+                state={visit.state}
+                onClick={handleAction}
+                disabled={blockedFromCloseout}
+                disabledReason={blockedFromCloseout ? `Attest ${unattestedCount} required action${unattestedCount !== 1 ? 's' : ''} first` : undefined}
+                compact
+                fullWidth
+              />
+            )}
           </div>
           {OverflowMenu}
           <button
@@ -211,12 +216,16 @@ export function VisitCard({ visit }: { visit: Visit }) {
             <h3 className="text-base font-semibold text-gray-900 break-words min-w-0 flex-1">{visit.patient.name}</h3>
             <div className="flex items-center gap-2 shrink-0 flex-wrap justify-end">
               <StatusPill state={visit.state} responsive />
-              <LifecycleActionButton
-                state={visit.state}
-                onClick={handleAction}
-                disabled={blockedFromCloseout}
-                disabledReason={blockedFromCloseout ? `Attest ${unattestedCount} required action${unattestedCount !== 1 ? 's' : ''} before marking documentation complete` : undefined}
-              />
+              {visit.state === 'in_progress' ? (
+                <InProgressActions visitId={visit.id} unattestedCount={unattestedCount} />
+              ) : (
+                <LifecycleActionButton
+                  state={visit.state}
+                  onClick={handleAction}
+                  disabled={blockedFromCloseout}
+                  disabledReason={blockedFromCloseout ? `Attest ${unattestedCount} required action${unattestedCount !== 1 ? 's' : ''} before marking documentation complete` : undefined}
+                />
+              )}
               {OverflowMenu}
               <div className="flex flex-col">
                 <button

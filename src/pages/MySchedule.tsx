@@ -75,7 +75,7 @@ export default function MySchedule() {
 
           {state.pullableFutureVisits.length > 0 && (
             <SectionCard
-              title="Earlier Slots Available"
+              title="Future appointments that could be pulled to this day"
               count={state.pullableFutureVisits.length}
               tint="blue"
               icon={<ArrowLeftToLine className="w-5 h-5" />}
