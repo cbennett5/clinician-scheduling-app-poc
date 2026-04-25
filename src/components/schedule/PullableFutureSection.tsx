@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { useSchedule } from '@/state/scheduleStore';
+import type { Visit } from '@/data/types';
 import { MapPin, Phone, CalendarDays } from 'lucide-react';
 import { phoneHref, addressHref } from '@/lib/contactHref';
+import { PullToThisDayConfirmModal } from '@/components/modals/PullToThisDayConfirmModal';
 
 function formatPullableDate(iso: string): string {
   return new Date(iso).toLocaleDateString('en-US', {
@@ -12,11 +14,11 @@ function formatPullableDate(iso: string): string {
   });
 }
 
-function PullableCard({ v }: { v: ReturnType<typeof useSchedule>['state']['pullableFutureVisits'][number] }) {
-  const { dispatch } = useSchedule();
+function PullableCard({ v }: { v: Visit }) {
   const [noteOpen, setNoteOpen] = useState(false);
   const [noteDraft, setNoteDraft] = useState('');
   const [savedNote, setSavedNote] = useState('');
+  const [confirmOpen, setConfirmOpen] = useState(false);
 
   const handleSaveNote = () => {
     setSavedNote(noteDraft);
@@ -85,10 +87,11 @@ function PullableCard({ v }: { v: ReturnType<typeof useSchedule>['state']['pulla
           )}
         </div>
         <button
-          onClick={() => dispatch({ type: 'PULL_TO_TODAY', visitId: v.id })}
+          onClick={() => setConfirmOpen(true)}
           className="text-sm bg-blue-600 hover:bg-blue-700 text-white font-medium px-3 py-1.5 rounded-lg whitespace-nowrap"
-        >Pull to Today</button>
+        >Pull to this day</button>
       </div>
+      <PullToThisDayConfirmModal open={confirmOpen} onOpenChange={setConfirmOpen} visit={v} />
     </div>
   );
 }
