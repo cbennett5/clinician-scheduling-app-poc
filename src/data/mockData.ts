@@ -59,6 +59,7 @@ const todayVisits: Visit[] = [
       buddy('SN-LAB', 'Lab draw', 'Lab draw due'),
       buddy('SN-WNDPICS', 'Wound pictures', 'Wound pictures due'),
     ],
+    notes: 'Patient prefers morning visits. Daughter Linda usually present and helps with transfers. Has a small dog (friendly).',
   },
   {
     id: 'v2',
@@ -81,6 +82,7 @@ const todayVisits: Visit[] = [
       buddy('SN-WEIGHT', 'Weight/measurements', 'Vitals capture'),
       buddy('SN-NOMNC', 'NOMNC reminder', 'Give NOMNC'),
     ],
+    notes: 'Wound on left foot is the priority today — measurements are trending worse. Bring extra hydrocolloid dressings.',
   },
   {
     id: 'v4',
@@ -114,6 +116,7 @@ const todayVisits: Visit[] = [
       buddyAttested('SN-PROC', 'Procedure', 'Procedure due', `${TODAY}T15:05`),
     ],
     documentationProgress: 35,
+    notes: 'Patient was anxious last visit — allow extra time for vitals. Spouse present, helpful with history.',
   },
   {
     id: 'v7',
