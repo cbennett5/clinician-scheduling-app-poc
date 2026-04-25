@@ -82,7 +82,7 @@ export function PageHeader() {
           </div>
           <div className="flex items-center gap-3">
             {dateNav}
-            <button className="p-2 hover:bg-gray-100 rounded-lg"><Bell className="w-5 h-5 text-gray-600" /></button>
+            <button className="p-2 hover:bg-gray-100 rounded-lg" aria-label="Notifications"><Bell className="w-5 h-5 text-gray-600" /></button>
             <button
               onClick={() => setDialogOpen(true)}
               className="bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg flex items-center gap-2"

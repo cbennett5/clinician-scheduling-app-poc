@@ -239,10 +239,14 @@ export function VisitCard({ visit }: { visit: Visit }) {
                 <button
                   onClick={() => dispatch({ type: 'REORDER_VISIT', visitId: visit.id, direction: 'up' })}
                   className="p-0.5 hover:bg-gray-100 rounded"
+                  aria-label={`Move ${visit.patient.name} earlier in the day`}
+                  title="Move earlier"
                 ><ChevronUp className="w-3.5 h-3.5 text-gray-400" /></button>
                 <button
                   onClick={() => dispatch({ type: 'REORDER_VISIT', visitId: visit.id, direction: 'down' })}
                   className="p-0.5 hover:bg-gray-100 rounded"
+                  aria-label={`Move ${visit.patient.name} later in the day`}
+                  title="Move later"
                 ><ChevronDown className="w-3.5 h-3.5 text-gray-400" /></button>
               </div>
             </div>
