@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, memo } from 'react';
 import type { Visit } from '@/data/types';
 import { StatusPill } from './StatusPill';
 import { LifecycleActionButton } from './LifecycleActionButton';
@@ -35,7 +35,7 @@ function useDriveTimeWarning(visit: Visit): boolean {
   return gapMinutes < needed;
 }
 
-export function VisitCard({ visit }: { visit: Visit }) {
+function VisitCardInner({ visit }: { visit: Visit }) {
   const { state, dispatch } = useSchedule();
   const isMobile = useIsMobile();
   const isTabletOrSmaller = useIsTabletOrSmaller();
@@ -270,3 +270,10 @@ export function VisitCard({ visit }: { visit: Visit }) {
     </div>
   );
 }
+
+/**
+ * Memoized wrapper: only re-renders when the visit object reference changes.
+ * Child components (RequiredActions, EditableDuration, VisitNotes) subscribe to
+ * the store directly, so they update without needing the card to re-render.
+ */
+export const VisitCard = memo(VisitCardInner, (prev, next) => prev.visit === next.visit);
