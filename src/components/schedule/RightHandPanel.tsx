@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useSchedule } from '@/state/scheduleStore';
 import type { Visit } from '@/data/types';
-import { Navigation, Phone, Mic, PanelRightClose, PanelRightOpen } from 'lucide-react';
+import { Navigation, Phone, Mic, PanelRightClose, PanelRightOpen, FileText } from 'lucide-react';
 import { phoneHref, addressHref } from '@/lib/contactHref';
 import { MockRouteMap } from './MockRouteMap';
 import { mockDriveTime } from '@/lib/driveTime';
@@ -25,6 +25,7 @@ function NextUp({ next, current, prev }: { next?: Visit; current?: Visit; prev?:
   const { dispatch } = useSchedule();
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [scribeOpen, setScribeOpen] = useState(false);
+  const [docsOpen, setDocsOpen] = useState(false);
   if (!next) return <div className="text-sm text-gray-500">No upcoming visits.</div>;
   const time = formatTimeOfDay(next.startTime);
 
