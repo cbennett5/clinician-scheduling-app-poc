@@ -10,6 +10,7 @@ import ServiceAreaPage from '@/pages/ServiceAreaPage';
 import VisitRestrictionsPage from '@/pages/VisitRestrictionsPage';
 import ClinicianStatsPage from '@/pages/ClinicianStatsPage';
 import { MonthCalendarModal } from '@/components/calendar/MonthCalendarModal';
+import { VisitModalsHost } from '@/components/modals/VisitModalsHost';
 import { ViewportProvider, useIsMobile } from '@/viewport/ViewportContext';
 import { ViewportToggle } from '@/viewport/ViewportToggle';
 import { DeviceFrame } from '@/viewport/DeviceFrame';
@@ -131,6 +132,7 @@ function AppInner() {
         </Routes>
       </main>
       <MonthCalendarModal open={calendarOpen} onOpenChange={setCalendarOpen} />
+      <VisitModalsHost />
     </div>
   );
 }

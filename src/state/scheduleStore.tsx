@@ -4,6 +4,12 @@ import type { Visit, LifecycleState, ConfirmationMethod } from '@/data/types';
 import { visitsByDate, DEFAULT_DATE, unconfirmedVisits, pullableFutureVisits, needsAttentionVisits, qaRejectionVisits } from '@/data/mockData';
 
 // ---------------------------------------------------------------------------
+// Visit Modal
+// ---------------------------------------------------------------------------
+
+export type VisitModalType = 'time' | 'mileage' | 'missed' | 'cancel' | 'open-visit' | 'view-docs';
+
+// ---------------------------------------------------------------------------
 // Schedule Exceptions
 // ---------------------------------------------------------------------------
 
@@ -79,6 +85,7 @@ export interface ScheduleState {
   visitRestrictions: VisitRestriction[];
   calendarOpen: boolean;
   calendarOpenForDate?: string;
+  openVisitModal: { type: VisitModalType; visitId: string } | null;
 }
 
 const defaultWeekdaySchedule = (enabled: boolean): DaySchedule => ({
@@ -180,6 +187,7 @@ export const initialState: ScheduleState = {
   ],
   calendarOpen: false,
   calendarOpenForDate: undefined,
+  openVisitModal: null,
 };
 
 const recomputeToday = (state: ScheduleState): ScheduleState => ({
@@ -232,6 +240,8 @@ export type ScheduleAction =
   | { type: 'ADD_VISIT_RESTRICTION'; restriction: VisitRestriction }
   | { type: 'UPDATE_VISIT_RESTRICTION'; restriction: VisitRestriction }
   | { type: 'DELETE_VISIT_RESTRICTION'; id: string }
+  | { type: 'OPEN_VISIT_MODAL'; modalType: VisitModalType; visitId: string }
+  | { type: 'CLOSE_VISIT_MODAL' }
   | { type: 'OPEN_CALENDAR'; date?: string }
   | { type: 'CLOSE_CALENDAR' }
   | { type: 'RESOLVE_NEEDS_ATTENTION'; visitId: string }
@@ -506,6 +516,10 @@ export const scheduleReducer = (state: ScheduleState, action: ScheduleAction): S
       };
     case 'DELETE_VISIT_RESTRICTION':
       return { ...state, visitRestrictions: state.visitRestrictions.filter(r => r.id !== action.id) };
+    case 'OPEN_VISIT_MODAL':
+      return { ...state, openVisitModal: { type: action.modalType, visitId: action.visitId } };
+    case 'CLOSE_VISIT_MODAL':
+      return { ...state, openVisitModal: null };
     case 'OPEN_CALENDAR':
       return { ...state, calendarOpen: true, calendarOpenForDate: action.date };
     case 'CLOSE_CALENDAR':

@@ -3,17 +3,12 @@ import type { Visit } from '@/data/types';
 import { StatusPill } from './StatusPill';
 import { LifecycleActionButton } from './LifecycleActionButton';
 import { InProgressActions } from './InProgressActions';
-import { TimeAssignmentModal } from '@/components/modals/TimeAssignmentModal';
-import { MileageModal } from '@/components/modals/MileageModal';
-import { MarkMissedModal } from '@/components/modals/MarkMissedModal';
-import { CancelVisitModal } from '@/components/modals/CancelVisitModal';
 import { RequiredActions } from './RequiredActions';
 import { EditableDuration } from './EditableDuration';
 import { PatientDetailsPanel } from './PatientDetailsPanel';
 import { VisitNotes } from './VisitNotes';
 import { phoneHref, addressHref } from '@/lib/contactHref';
 import { MapPin, Phone, MoreVertical, ChevronUp, ChevronDown, FileText, ExternalLink } from 'lucide-react';
-import { ChartingHandoffModal } from '@/components/modals/ChartingHandoffModal';
 import { useSchedule } from '@/state/scheduleStore';
 import { mockDriveTime } from '@/lib/driveTime';
 import { formatTimeOfDay } from '@/lib/formatTime';
@@ -51,12 +46,8 @@ export function VisitCard({ visit }: { visit: Visit }) {
     return () => clearTimeout(t);
   }, [justReordered, dispatch]);
   const isTightSchedule = useDriveTimeWarning(visit);
-  const [timeOpen, setTimeOpen] = useState(false);
-  const [mileageOpen, setMileageOpen] = useState(false);
-  const [missedOpen, setMissedOpen] = useState(false);
-  const [cancelOpen, setCancelOpen] = useState(false);
-  const [openVisitOpen, setOpenVisitOpen] = useState(false);
-  const [viewDocsOpen, setViewDocsOpen] = useState(false);
+  const openModal = (modalType: 'time' | 'mileage' | 'missed' | 'cancel' | 'open-visit' | 'view-docs') =>
+    dispatch({ type: 'OPEN_VISIT_MODAL', modalType, visitId: visit.id });
   const [detailsOpen, setDetailsOpen] = useState(false);
   // On mobile, auto-expand the card when the visit is in progress AND has buddy codes —
   // so the clinician can attest as they go without an extra tap.
@@ -83,18 +74,6 @@ export function VisitCard({ visit }: { visit: Visit }) {
     }
   };
 
-  // ----- Modal mounts (shared across desktop/mobile) -----
-  const Modals = (
-    <>
-      <TimeAssignmentModal open={timeOpen} onOpenChange={setTimeOpen} visit={visit} />
-      <MileageModal open={mileageOpen} onOpenChange={setMileageOpen} visitId={visit.id} />
-      <MarkMissedModal open={missedOpen} onOpenChange={setMissedOpen} visitId={visit.id} />
-      <CancelVisitModal open={cancelOpen} onOpenChange={setCancelOpen} visitId={visit.id} />
-      <ChartingHandoffModal open={openVisitOpen} onOpenChange={setOpenVisitOpen} flow="open-visit" />
-      <ChartingHandoffModal open={viewDocsOpen} onOpenChange={setViewDocsOpen} flow="complete-docs" />
-    </>
-  );
-
   // ----- Shared overflow menu (used in both modes) -----
   const OverflowMenu = (
     <DropdownMenu>
@@ -102,16 +81,16 @@ export function VisitCard({ visit }: { visit: Visit }) {
         <button className="p-1.5 hover:bg-gray-100 rounded" aria-label="More actions"><MoreVertical className="w-4 h-4 text-gray-500" /></button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        <DropdownMenuItem onSelect={() => setOpenVisitOpen(true)}>
+        <DropdownMenuItem onSelect={() => openModal('open-visit')}>
           <ExternalLink className="w-3.5 h-3.5 mr-2 text-blue-600 inline" /> Open Visit
         </DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => setViewDocsOpen(true)}>
+        <DropdownMenuItem onSelect={() => openModal('view-docs')}>
           <FileText className="w-3.5 h-3.5 mr-2 text-gray-500 inline" /> View Documentation
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={() => setMileageOpen(true)}>Mileage/Drive</DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => setMissedOpen(true)}>Mark as Missed</DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => setCancelOpen(true)}>Mark as Canceled</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => openModal('mileage')}>Mileage/Drive</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => openModal('missed')}>Mark as Missed</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => openModal('cancel')}>Mark as Canceled</DropdownMenuItem>
         {canRevert && (
           <>
             <DropdownMenuSeparator />
@@ -133,7 +112,7 @@ export function VisitCard({ visit }: { visit: Visit }) {
         <div className="flex items-center gap-2 mb-2">
           <span className="text-xs font-semibold tabular-nums text-gray-700 shrink-0 w-12">
             {visit.state === 'unscheduled' ? (
-              <button onClick={() => setTimeOpen(true)} className="text-blue-600 hover:underline text-xs">Set time</button>
+              <button onClick={() => openModal('time')} className="text-blue-600 hover:underline text-xs">Set time</button>
             ) : time}
           </span>
           <span className="text-sm font-semibold text-gray-900 break-words min-w-0 flex-1">{visit.patient.name}</span>
@@ -204,7 +183,6 @@ export function VisitCard({ visit }: { visit: Visit }) {
             {detailsOpen && <PatientDetailsPanel patient={visit.patient} />}
           </div>
         )}
-        {Modals}
       </div>
     );
   }
@@ -215,7 +193,7 @@ export function VisitCard({ visit }: { visit: Visit }) {
       <div className="flex items-start gap-3">
         <div className="w-16 text-sm font-medium text-gray-900 tabular-nums">
           {visit.state === 'unscheduled' ? (
-            <button onClick={() => setTimeOpen(true)} className="text-blue-600 hover:underline text-xs">Set time</button>
+            <button onClick={() => openModal('time')} className="text-blue-600 hover:underline text-xs">Set time</button>
           ) : time}
         </div>
         <div className="flex-1 min-w-0">
@@ -289,7 +267,6 @@ export function VisitCard({ visit }: { visit: Visit }) {
           {detailsOpen && <PatientDetailsPanel patient={visit.patient} />}
         </div>
       </div>
-      {Modals}
     </div>
   );
 }

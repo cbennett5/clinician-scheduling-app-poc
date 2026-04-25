@@ -15,7 +15,6 @@ import { PatientDetailsPanel } from './PatientDetailsPanel';
 import { VisitOverflowMenu } from './VisitOverflowMenu';
 import { formatTimeOfDay } from '@/lib/formatTime';
 import { useViewport } from '@/viewport/ViewportContext';
-import { ChartingHandoffModal } from '@/components/modals/ChartingHandoffModal';
 
 const MIN_WIDTH = 280;
 const MAX_WIDTH = 600;
@@ -24,9 +23,10 @@ const DEFAULT_WIDTH = 360;
 function NextUp({ next, current, prev }: { next?: Visit; current?: Visit; prev?: Visit }) {
   const { dispatch } = useSchedule();
   const [detailsOpen, setDetailsOpen] = useState(false);
-  const [scribeOpen, setScribeOpen] = useState(false);
-  const [docsOpen, setDocsOpen] = useState(false);
   if (!next) return <div className="text-sm text-gray-500">No upcoming visits.</div>;
+
+  const openModal = (modalType: 'open-visit' | 'view-docs') =>
+    dispatch({ type: 'OPEN_VISIT_MODAL', modalType, visitId: next.id });
   const time = formatTimeOfDay(next.startTime);
 
   const driveOrigin = current ?? prev;
@@ -115,19 +115,17 @@ function NextUp({ next, current, prev }: { next?: Visit; current?: Visit; prev?:
       {/* Quick actions — address/phone above are already tappable for maps/call */}
       <div className="grid grid-cols-2 gap-2">
         <button
-          onClick={() => setDocsOpen(true)}
+          onClick={() => openModal('view-docs')}
           className="flex items-center justify-center gap-1.5 border border-gray-200 hover:bg-gray-50 rounded-lg py-2 text-xs font-medium text-gray-700"
         >
           <FileText className="w-3.5 h-3.5" /> Open Documentation
         </button>
         <button
-          onClick={() => setScribeOpen(true)}
+          onClick={() => openModal('open-visit')}
           className="flex items-center justify-center gap-1.5 border border-gray-200 hover:bg-gray-50 rounded-lg py-2 text-xs font-medium text-gray-700"
         >
           <Mic className="w-3.5 h-3.5" /> Voice Scribe
         </button>
-        <ChartingHandoffModal open={scribeOpen} onOpenChange={setScribeOpen} flow="voice-scribe" />
-        <ChartingHandoffModal open={docsOpen} onOpenChange={setDocsOpen} flow="complete-docs" />
       </div>
 
       {/* Required Actions — same component, auto-opens in_progress */}
