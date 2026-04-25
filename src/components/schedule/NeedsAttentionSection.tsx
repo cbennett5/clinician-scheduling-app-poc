@@ -1,7 +1,10 @@
 import { useSchedule } from '@/state/scheduleStore';
+import { useIsMobile } from '@/viewport/ViewportContext';
 
 export function NeedsAttentionSection() {
   const { state } = useSchedule();
+  const isMobile = useIsMobile();
+
   return (
     <>
       {state.needsAttentionVisits.length > 0 && (
@@ -9,17 +12,19 @@ export function NeedsAttentionSection() {
           <p className="text-xs uppercase tracking-wide text-gray-500 font-semibold">Overdue Documentation</p>
           {state.needsAttentionVisits.map(v => (
             <div key={v.id} className="bg-white border border-gray-200 rounded-xl p-3">
-              <div className="flex justify-between items-start gap-3">
-                <div>
+              <div className={isMobile ? 'space-y-2' : 'flex justify-between items-start gap-3'}>
+                <div className="flex-1 min-w-0">
                   <h4 className="text-sm font-semibold text-gray-900">{v.patient.name}</h4>
                   <p className="text-xs text-gray-500 mt-0.5">
                     {v.startTime ? new Date(v.startTime).toLocaleDateString() : ''} · {v.serviceCode} · {v.overdueDays} day{v.overdueDays !== 1 ? 's' : ''} overdue
                   </p>
-                  <div className="mt-2 w-48 h-1.5 bg-gray-100 rounded-full overflow-hidden">
+                  <div className={`mt-2 ${isMobile ? 'w-full' : 'w-48'} h-1.5 bg-gray-100 rounded-full overflow-hidden`}>
                     <div className="h-full bg-yellow-500" style={{ width: `${v.documentationProgress ?? 0}%` }} />
                   </div>
                 </div>
-                <button className="text-sm text-blue-600 hover:underline font-medium whitespace-nowrap">Complete Documentation →</button>
+                <button className={`text-sm text-blue-600 hover:underline font-medium whitespace-nowrap ${isMobile ? 'self-start mt-1' : ''}`}>
+                  {isMobile ? 'Complete →' : 'Complete Documentation →'}
+                </button>
               </div>
             </div>
           ))}
@@ -30,15 +35,17 @@ export function NeedsAttentionSection() {
           <p className="text-xs uppercase tracking-wide text-gray-500 font-semibold">QA Rejections</p>
           {state.qaRejectionVisits.map(v => (
             <div key={v.id} className="bg-white border border-gray-200 rounded-xl p-3">
-              <div className="flex justify-between items-start gap-3">
-                <div>
+              <div className={isMobile ? 'space-y-2' : 'flex justify-between items-start gap-3'}>
+                <div className="flex-1 min-w-0">
                   <h4 className="text-sm font-semibold text-gray-900">{v.patient.name}</h4>
                   <p className="text-xs text-gray-500 mt-0.5">
                     {v.qaRejection?.visitType} · Returned by {v.qaRejection?.reviewer}
                   </p>
                   <p className="text-sm text-gray-700 mt-1 italic">"{v.qaRejection?.reason}"</p>
                 </div>
-                <button className="text-sm text-blue-600 hover:underline font-medium whitespace-nowrap">Review &amp; Fix →</button>
+                <button className={`text-sm text-blue-600 hover:underline font-medium whitespace-nowrap ${isMobile ? 'self-start' : ''}`}>
+                  {isMobile ? 'Review →' : 'Review & Fix →'}
+                </button>
               </div>
             </div>
           ))}

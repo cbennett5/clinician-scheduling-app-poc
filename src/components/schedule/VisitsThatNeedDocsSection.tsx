@@ -1,5 +1,6 @@
 import { useSchedule } from '@/state/scheduleStore';
 import type { Visit } from '@/data/types';
+import { useIsMobile } from '@/viewport/ViewportContext';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -25,6 +26,7 @@ function relativeTime(isoTime?: string): string {
 // ---------------------------------------------------------------------------
 
 function DocsRow({ visit }: { visit: Visit }) {
+  const isMobile = useIsMobile();
   const progress = visit.documentationProgress ?? 0;
   const unattestedCount = visit.buddyCodes.filter(b => !b.attested).length;
   const completedAt = relativeTime(visit.endTime);
@@ -32,13 +34,13 @@ function DocsRow({ visit }: { visit: Visit }) {
   return (
     <div className="bg-white border border-gray-200 rounded-xl p-3 space-y-2">
       {/* Row 1: patient name, service code, CTA */}
-      <div className="flex justify-between items-center gap-3">
-        <div>
+      <div className={isMobile ? 'space-y-2' : 'flex justify-between items-center gap-3'}>
+        <div className="flex-1 min-w-0">
           <h4 className="text-sm font-semibold text-gray-900">{visit.patient.name}</h4>
           <p className="text-xs text-gray-500 mt-0.5">{visit.serviceCode}</p>
         </div>
-        <button className="text-sm text-blue-600 hover:underline font-medium whitespace-nowrap">
-          Complete Documentation →
+        <button className={`text-sm text-blue-600 hover:underline font-medium whitespace-nowrap ${isMobile ? 'self-start' : ''}`}>
+          {isMobile ? 'Complete →' : 'Complete Documentation →'}
         </button>
       </div>
 
