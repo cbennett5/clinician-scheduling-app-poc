@@ -277,12 +277,14 @@ export function VisitCard({ visit }: { visit: Visit }) {
 
           <VisitNotes visitId={visit.id} notes={visit.notes} />
 
-          <button
-            onClick={() => setDetailsOpen(o => !o)}
-            className="mt-2 text-[11px] text-blue-600 hover:underline inline-flex items-center gap-1"
-          >
-            {detailsOpen ? 'Hide patient details ▲' : 'View patient details ▼'}
-          </button>
+          <div className="mt-3 pt-2.5 border-t border-gray-100">
+            <button
+              onClick={() => setDetailsOpen(o => !o)}
+              className="text-[11px] font-medium text-blue-600 hover:underline inline-flex items-center gap-1"
+            >
+              {detailsOpen ? 'Hide patient details ▲' : 'View patient details ▼'}
+            </button>
+          </div>
           {detailsOpen && <PatientDetailsPanel patient={visit.patient} />}
         </div>
       </div>
