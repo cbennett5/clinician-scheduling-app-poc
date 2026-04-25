@@ -4,6 +4,8 @@ import type { Visit } from '@/data/types';
 import { useIsMobile } from '@/viewport/ViewportContext';
 import { ChartingHandoffModal } from '@/components/modals/ChartingHandoffModal';
 
+
+
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
@@ -28,6 +30,7 @@ function relativeTime(isoTime?: string): string {
 // ---------------------------------------------------------------------------
 
 function DocsRow({ visit }: { visit: Visit }) {
+  const { dispatch } = useSchedule();
   const isMobile = useIsMobile();
   const [handoffOpen, setHandoffOpen] = useState(false);
   const progress = visit.documentationProgress ?? 0;
@@ -49,7 +52,12 @@ function DocsRow({ visit }: { visit: Visit }) {
           {isMobile ? 'Complete →' : 'Complete Documentation →'}
         </button>
       </div>
-      <ChartingHandoffModal open={handoffOpen} onOpenChange={setHandoffOpen} flow="complete-docs" />
+      <ChartingHandoffModal
+        open={handoffOpen}
+        onOpenChange={setHandoffOpen}
+        flow="complete-docs"
+        onResolve={() => dispatch({ type: 'CLOSE_OUT_VISIT', visitId: visit.id })}
+      />
 
       {/* Row 2: progress bar + timestamp + unattested warning */}
       <div className="flex flex-wrap items-center gap-3">

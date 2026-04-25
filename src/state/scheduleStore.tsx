@@ -408,6 +408,10 @@ export const scheduleReducer = (state: ScheduleState, action: ScheduleAction): S
       return { ...state, onboardingComplete: true };
     case 'RESET_ONBOARDING':
       return { ...state, onboardingComplete: false };
+    case 'RESOLVE_NEEDS_ATTENTION':
+      return { ...state, needsAttentionVisits: state.needsAttentionVisits.filter(v => v.id !== action.visitId) };
+    case 'RESOLVE_QA_REJECTION':
+      return { ...state, qaRejectionVisits: state.qaRejectionVisits.filter(v => v.id !== action.visitId) };
     case 'SET_MILEAGE':
       return updateVisit(state, action.visitId, v => ({ ...v, mileage: action.mileage }));
     case 'SET_NOTES':

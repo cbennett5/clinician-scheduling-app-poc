@@ -4,10 +4,10 @@ import { useIsMobile } from '@/viewport/ViewportContext';
 import { ChartingHandoffModal } from '@/components/modals/ChartingHandoffModal';
 
 export function NeedsAttentionSection() {
-  const { state } = useSchedule();
+  const { state, dispatch } = useSchedule();
   const isMobile = useIsMobile();
-  const [completeDocsOpen, setCompleteDocsOpen] = useState(false);
-  const [qaReviewOpen, setQaReviewOpen] = useState(false);
+  const [completeDocsOpenFor, setCompleteDocsOpenFor] = useState<string | null>(null);
+  const [qaReviewOpenFor, setQaReviewOpenFor] = useState<string | null>(null);
 
   return (
     <>
@@ -27,7 +27,7 @@ export function NeedsAttentionSection() {
                   </div>
                 </div>
                 <button
-                  onClick={() => setCompleteDocsOpen(true)}
+                  onClick={() => setCompleteDocsOpenFor(v.id)}
                   className={`text-sm text-blue-600 hover:underline font-medium whitespace-nowrap ${isMobile ? 'self-start mt-1' : ''}`}
                 >
                   {isMobile ? 'Complete →' : 'Complete Documentation →'}
@@ -51,7 +51,7 @@ export function NeedsAttentionSection() {
                   <p className="text-sm text-gray-700 mt-1 italic">"{v.qaRejection?.reason}"</p>
                 </div>
                 <button
-                  onClick={() => setQaReviewOpen(true)}
+                  onClick={() => setQaReviewOpenFor(v.id)}
                   className={`text-sm text-blue-600 hover:underline font-medium whitespace-nowrap ${isMobile ? 'self-start' : ''}`}
                 >
                   {isMobile ? 'Review →' : 'Review & Fix →'}
@@ -61,8 +61,18 @@ export function NeedsAttentionSection() {
           ))}
         </div>
       )}
-      <ChartingHandoffModal open={completeDocsOpen} onOpenChange={setCompleteDocsOpen} flow="complete-docs" />
-      <ChartingHandoffModal open={qaReviewOpen} onOpenChange={setQaReviewOpen} flow="qa-review" />
+      <ChartingHandoffModal
+        open={!!completeDocsOpenFor}
+        onOpenChange={(o) => { if (!o) setCompleteDocsOpenFor(null); }}
+        flow="complete-docs"
+        onResolve={completeDocsOpenFor ? () => dispatch({ type: 'RESOLVE_NEEDS_ATTENTION', visitId: completeDocsOpenFor }) : undefined}
+      />
+      <ChartingHandoffModal
+        open={!!qaReviewOpenFor}
+        onOpenChange={(o) => { if (!o) setQaReviewOpenFor(null); }}
+        flow="qa-review"
+        onResolve={qaReviewOpenFor ? () => dispatch({ type: 'RESOLVE_QA_REJECTION', visitId: qaReviewOpenFor }) : undefined}
+      />
     </>
   );
 }
