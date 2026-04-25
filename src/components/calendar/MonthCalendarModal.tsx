@@ -202,15 +202,14 @@ export function MonthCalendarModal({ open, onOpenChange, initialDate }: MonthCal
           </button>
         </div>
 
-        {/* Day detail bottom sheet */}
-        {popoverISO && popoverEvents.length > 0 && (
-          <DayBottomSheet
-            iso={popoverISO}
-            events={popoverEvents}
-            onClose={() => setPopoverISO(null)}
-            onGoToDay={handleGoToDay}
-          />
-        )}
+        {/* Day detail bottom sheet — Sheet primitive, slides up from viewport bottom */}
+        <DayBottomSheet
+          iso={popoverISO ?? ''}
+          events={popoverEvents}
+          open={!!popoverISO && popoverEvents.length > 0}
+          onClose={() => setPopoverISO(null)}
+          onGoToDay={handleGoToDay}
+        />
       </div>
     );
   }

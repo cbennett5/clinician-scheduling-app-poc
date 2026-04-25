@@ -4,6 +4,7 @@ import type { Visit } from '@/data/types';
 import { MapPin, Phone, CalendarDays } from 'lucide-react';
 import { phoneHref, addressHref } from '@/lib/contactHref';
 import { PullToThisDayConfirmModal } from '@/components/modals/PullToThisDayConfirmModal';
+import { VisitNotes } from './VisitNotes';
 
 function formatPullableDate(iso: string): string {
   return new Date(iso).toLocaleDateString('en-US', {
@@ -15,15 +16,7 @@ function formatPullableDate(iso: string): string {
 }
 
 function PullableCard({ v }: { v: Visit }) {
-  const [noteOpen, setNoteOpen] = useState(false);
-  const [noteDraft, setNoteDraft] = useState('');
-  const [savedNote, setSavedNote] = useState('');
   const [confirmOpen, setConfirmOpen] = useState(false);
-
-  const handleSaveNote = () => {
-    setSavedNote(noteDraft);
-    setNoteOpen(false);
-  };
 
   return (
     <div className="bg-white border border-gray-200 rounded-xl p-3">
@@ -52,39 +45,8 @@ function PullableCard({ v }: { v: Visit }) {
             <span className="text-xs text-gray-500">{v.durationMinutes} min</span>
           </div>
 
-          {/* Saved note display */}
-          {savedNote && !noteOpen && (
-            <p className="mt-1.5 text-xs text-gray-600 italic">Note: {savedNote}</p>
-          )}
-
-          {/* Inline note editor */}
-          {noteOpen ? (
-            <div className="mt-2 space-y-1.5">
-              <textarea
-                value={noteDraft}
-                onChange={(e) => setNoteDraft(e.target.value)}
-                placeholder="Add a note about this visit…"
-                rows={2}
-                className="w-full border border-gray-200 rounded-lg p-2 text-xs resize-none focus:outline-none focus:ring-1 focus:ring-blue-300"
-              />
-              <p className="text-[10px] text-gray-400">Demo only — note stored locally, not persisted.</p>
-              <div className="flex gap-2">
-                <button
-                  onClick={handleSaveNote}
-                  className="text-xs text-blue-600 font-medium hover:underline"
-                >Save</button>
-                <button
-                  onClick={() => { setNoteOpen(false); setNoteDraft(savedNote); }}
-                  className="text-xs text-gray-500 hover:underline"
-                >Cancel</button>
-              </div>
-            </div>
-          ) : (
-            <button
-              onClick={() => { setNoteDraft(savedNote); setNoteOpen(true); }}
-              className="mt-2 text-xs text-blue-600 hover:underline"
-            >+ Add note</button>
-          )}
+          {/* Visit note — uses the shared VisitNotes component (persists via SET_NOTES action). */}
+          <VisitNotes visitId={v.id} notes={v.notes} />
         </div>
         <button
           onClick={() => setConfirmOpen(true)}

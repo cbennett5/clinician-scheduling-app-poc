@@ -90,7 +90,6 @@ function MobileMenuSheet({ open, onClose, onOpenCalendar }: { open: boolean; onC
         >
           <CalendarDays className="w-3.5 h-3.5 shrink-0" /> Calendar
         </button>
-        {item('/stats', 'Clinician Stats')}
         <div className="text-[10px] uppercase tracking-wide text-gray-400 px-4 pt-3 pb-1 mt-2">Profile</div>
         {item('/profile', 'Weekly Schedule')}
         {item('/skills', 'Skills & Certifications')}

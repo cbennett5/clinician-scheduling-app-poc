@@ -8,11 +8,11 @@ import { EditableDuration } from './EditableDuration';
 import { PatientDetailsPanel } from './PatientDetailsPanel';
 import { VisitNotes } from './VisitNotes';
 import { phoneHref, addressHref } from '@/lib/contactHref';
-import { MapPin, Phone, MoreVertical, ChevronUp, ChevronDown, FileText, ExternalLink } from 'lucide-react';
+import { MapPin, Phone, ChevronUp, ChevronDown } from 'lucide-react';
 import { useSchedule } from '@/state/scheduleStore';
 import { mockDriveTime } from '@/lib/driveTime';
 import { formatTimeOfDay } from '@/lib/formatTime';
-import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
+import { VisitOverflowMenu } from './VisitOverflowMenu';
 import { useIsMobile, useIsTabletOrSmaller } from '@/viewport/ViewportContext';
 
 function useDriveTimeWarning(visit: Visit): boolean {
@@ -41,8 +41,7 @@ function VisitCardInner({ visit }: { visit: Visit }) {
   const isTabletOrSmaller = useIsTabletOrSmaller();
   const justReordered = state.recentlyReorderedVisitId === visit.id;
   const isTightSchedule = useDriveTimeWarning(visit);
-  const openModal = (modalType: 'time' | 'mileage' | 'missed' | 'cancel' | 'open-visit' | 'view-docs') =>
-    dispatch({ type: 'OPEN_VISIT_MODAL', modalType, visitId: visit.id });
+  const openTimeModal = () => dispatch({ type: 'OPEN_VISIT_MODAL', modalType: 'time', visitId: visit.id });
   const [detailsOpen, setDetailsOpen] = useState(false);
   // On mobile, auto-expand the card when the visit is in progress AND has buddy codes —
   // so the clinician can attest as they go without an extra tap.
@@ -52,8 +51,6 @@ function VisitCardInner({ visit }: { visit: Visit }) {
     if (shouldAutoExpand) setMobileExpanded(true);
   }, [shouldAutoExpand]);
 
-  const canRevert = visit.state !== 'scheduled' && visit.state !== 'unscheduled' && visit.state !== 'missed' && visit.state !== 'canceled';
-  const canClearTime = visit.state === 'scheduled';
   const time = formatTimeOfDay(visit.startTime);
 
   const unattestedCount = visit.buddyCodes.filter(c => !c.attested).length;
@@ -69,35 +66,8 @@ function VisitCardInner({ visit }: { visit: Visit }) {
     }
   };
 
-  // ----- Shared overflow menu (used in both modes) -----
-  const OverflowMenu = (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <button className="p-1.5 hover:bg-gray-100 rounded" aria-label="More actions"><MoreVertical className="w-4 h-4 text-gray-500" /></button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        <DropdownMenuItem onSelect={() => openModal('open-visit')}>
-          <ExternalLink className="w-3.5 h-3.5 mr-2 text-blue-600 inline" /> Open Visit
-        </DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => openModal('view-docs')}>
-          <FileText className="w-3.5 h-3.5 mr-2 text-gray-500 inline" /> View Documentation
-        </DropdownMenuItem>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={() => openModal('mileage')}>Mileage/Drive</DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => openModal('missed')}>Mark as Missed</DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => openModal('cancel')}>Mark as Canceled</DropdownMenuItem>
-        {canRevert && (
-          <>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onSelect={() => dispatch({ type: 'REVERT_STATE', visitId: visit.id })}>Revert status</DropdownMenuItem>
-          </>
-        )}
-        {canClearTime && (
-          <DropdownMenuItem onSelect={() => dispatch({ type: 'CLEAR_TIME', visitId: visit.id })}>Clear time assignment</DropdownMenuItem>
-        )}
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
+  // Shared overflow menu (extracted)
+  const OverflowMenu = <VisitOverflowMenu visit={visit} />;
 
   // ----- Mobile (always uses compact header; expanded just appends details) -----
   if (isMobile) {
@@ -107,7 +77,7 @@ function VisitCardInner({ visit }: { visit: Visit }) {
         <div className="flex items-center gap-2 mb-2">
           <span className="text-xs font-semibold tabular-nums text-gray-700 shrink-0 w-12">
             {visit.state === 'unscheduled' ? (
-              <button onClick={() => openModal('time')} className="text-blue-600 hover:underline text-xs">Set time</button>
+              <button onClick={() => openTimeModal()} className="text-blue-600 hover:underline text-xs">Set time</button>
             ) : time}
           </span>
           <span className="text-sm font-semibold text-gray-900 break-words min-w-0 flex-1">{visit.patient.name}</span>
@@ -188,7 +158,7 @@ function VisitCardInner({ visit }: { visit: Visit }) {
       <div className="flex items-start gap-3">
         <div className="w-16 text-sm font-medium text-gray-900 tabular-nums">
           {visit.state === 'unscheduled' ? (
-            <button onClick={() => openModal('time')} className="text-blue-600 hover:underline text-xs">Set time</button>
+            <button onClick={() => openTimeModal()} className="text-blue-600 hover:underline text-xs">Set time</button>
           ) : time}
         </div>
         <div className="flex-1 min-w-0">

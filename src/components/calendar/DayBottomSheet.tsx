@@ -1,17 +1,27 @@
 import type { Visit } from '@/data/types';
 import type { ScheduleException } from '@/state/scheduleStore';
 import { StatusPill } from '@/components/schedule/StatusPill';
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetDescription,
+  SheetFooter,
+  SheetHandle,
+} from '@/components/ui/sheet';
 import type { CellEvent } from './calendarTypes';
 import { formatFullDate, formatTime, formatMinutes, exceptionLabel } from './calendarHelpers';
 
 interface DayBottomSheetProps {
   iso: string;
   events: CellEvent[];
+  open: boolean;
   onClose: () => void;
   onGoToDay: (iso: string) => void;
 }
 
-export function DayBottomSheet({ iso, events, onClose, onGoToDay }: DayBottomSheetProps) {
+export function DayBottomSheet({ iso, events, open, onClose, onGoToDay }: DayBottomSheetProps) {
   const visits = events.filter((e): e is { kind: 'visit'; visit: Visit } => e.kind === 'visit');
   const exceptions = events.filter(
     (e): e is { kind: 'exception'; exception: ScheduleException } => e.kind === 'exception'
@@ -23,23 +33,19 @@ export function DayBottomSheet({ iso, events, onClose, onGoToDay }: DayBottomShe
   const totalMinutes = visits.reduce((sum, e) => sum + e.visit.durationMinutes, 0);
 
   return (
-    <>
-      {/* Backdrop */}
-      <div className="absolute inset-0 bg-black/30 z-[105]" onClick={onClose} />
-
-      {/* Sheet */}
-      <div className="absolute inset-x-0 bottom-0 rounded-t-2xl bg-white shadow-2xl border-t border-gray-200 max-h-[70%] overflow-y-auto z-[110]">
-        {/* Drag handle */}
-        <div className="mx-auto w-8 h-1 bg-gray-300 rounded-full mt-2 mb-2" />
+    <Sheet open={open} onOpenChange={(o) => { if (!o) onClose(); }}>
+      <SheetContent side="bottom" aria-describedby="day-sheet-desc">
+        {/* Decorative drag handle */}
+        <SheetHandle />
 
         {/* Header */}
-        <div className="px-4 pt-2 pb-3 border-b border-gray-100">
-          <div className="text-sm font-semibold text-gray-900">{formatFullDate(iso)}</div>
-          <div className="text-xs text-gray-500 mt-0.5">
+        <SheetHeader>
+          <SheetTitle>{iso ? formatFullDate(iso) : ''}</SheetTitle>
+          <SheetDescription id="day-sheet-desc">
             {visits.length} visit{visits.length !== 1 ? 's' : ''}
             {totalMinutes > 0 && ` · ${formatMinutes(totalMinutes)} total`}
-          </div>
-        </div>
+          </SheetDescription>
+        </SheetHeader>
 
         {/* Exception banners */}
         {exceptions.length > 0 && (
@@ -95,15 +101,15 @@ export function DayBottomSheet({ iso, events, onClose, onGoToDay }: DayBottomShe
         </div>
 
         {/* Footer */}
-        <div className="px-4 py-4 border-t border-gray-100">
+        <SheetFooter>
           <button
             className="w-full text-sm font-medium text-blue-600 hover:text-blue-700 py-2 text-center"
             onClick={() => onGoToDay(iso)}
           >
             Go to this day →
           </button>
-        </div>
-      </div>
-    </>
+        </SheetFooter>
+      </SheetContent>
+    </Sheet>
   );
 }

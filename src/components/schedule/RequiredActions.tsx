@@ -81,7 +81,7 @@ export function RequiredActions({ visitId, codes, visitState }: { visitId: strin
                   <p className="text-xs text-gray-500 mt-0.5">{c.description}</p>
                   {c.attested && c.attestedAt && (
                     <div className="flex items-center gap-2 mt-1 text-xs text-emerald-600">
-                      <span>Attested {formatTimeOfDay(c.attestedAt)}</span>
+                      <span>Attested at {formatTimeOfDay(c.attestedAt)}</span>
                       {!isLocked && (
                         <button
                           onClick={() => {

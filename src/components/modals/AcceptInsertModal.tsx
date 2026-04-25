@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { useSchedule } from '@/state/scheduleStore';
 import type { Visit } from '@/data/types';
@@ -17,14 +17,15 @@ export function AcceptInsertModal({
   const initialList = useMemo(() => {
     const ids = dayVisits.map(v => v.id);
     return [...ids, NEW_ID];
-  }, [dayVisits, open]); // re-init when opened
+  }, [dayVisits]);
 
   const [orderedIds, setOrderedIds] = useState<string[]>(initialList);
 
-  // Re-init when modal opens
-  if (open && orderedIds.join(',') !== initialList.join(',') && !orderedIds.includes(NEW_ID)) {
-    setOrderedIds(initialList);
-  }
+  // Re-init when the modal opens — ensures fresh order if the day's visits changed
+  // while the modal was previously closed.
+  useEffect(() => {
+    if (open) setOrderedIds(initialList);
+  }, [open, initialList]);
 
   const move = (idx: number, delta: number) => {
     const target = idx + delta;
