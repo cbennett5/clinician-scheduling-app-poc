@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import type { BuddyCode, LifecycleState } from '@/data/types';
 import { useSchedule } from '@/state/scheduleStore';
 import { ChevronDown, Check, CheckCircle2 } from 'lucide-react';
+import { formatTimeOfDay } from '@/lib/formatTime';
 
 export function RequiredActions({ visitId, codes, visitState }: { visitId: string; codes: BuddyCode[]; visitState?: LifecycleState }) {
   const { dispatch } = useSchedule();
@@ -80,7 +81,7 @@ export function RequiredActions({ visitId, codes, visitState }: { visitId: strin
                   <p className="text-xs text-gray-500 mt-0.5">{c.description}</p>
                   {c.attested && c.attestedAt && (
                     <div className="flex items-center gap-2 mt-1 text-xs text-emerald-600">
-                      <span>Attested {new Date(c.attestedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                      <span>Attested {formatTimeOfDay(c.attestedAt)}</span>
                       {!isLocked && (
                         <button
                           onClick={() => {
