@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useSchedule } from '@/state/scheduleStore';
 import type { Visit } from '@/data/types';
-import { Navigation, Phone, Mic, PanelRightClose, PanelRightOpen, FileText, Car } from 'lucide-react';
+import { Navigation, Phone, Mic, PanelRightClose, PanelRightOpen, FileText } from 'lucide-react';
 import { phoneHref, addressHref } from '@/lib/contactHref';
 import { MockRouteMap } from './MockRouteMap';
 import { mockDriveTime } from '@/lib/driveTime';
@@ -53,14 +53,6 @@ function NextUp({ next, current, prev }: { next?: Visit; current?: Visit; prev?:
       case 'in_progress':       dispatch({ type: 'COMPLETE_VISIT', visitId: next.id }); break;
       case 'completed_no_docs': dispatch({ type: 'CLOSE_OUT_VISIT', visitId: next.id }); break;
     }
-  };
-
-  const handleMarkEnRoute = () => {
-    if (next.state === 'scheduled') {
-      // Confirm first then mark en route in one click — common shortcut.
-      dispatch({ type: 'CONFIRM_VISIT', visitId: next.id });
-    }
-    dispatch({ type: 'MARK_EN_ROUTE', visitId: next.id });
   };
 
   return (
@@ -137,12 +129,6 @@ function NextUp({ next, current, prev }: { next?: Visit; current?: Visit; prev?:
           <Phone className="w-3.5 h-3.5" /> Call
         </a>
         <button
-          onClick={handleMarkEnRoute}
-          className="flex items-center justify-center gap-1.5 border border-gray-200 hover:bg-gray-50 rounded-lg py-2 text-xs font-medium text-gray-700"
-        >
-          <Car className="w-3.5 h-3.5" /> Mark En Route
-        </button>
-        <button
           onClick={() => setDocsOpen(true)}
           className="flex items-center justify-center gap-1.5 border border-gray-200 hover:bg-gray-50 rounded-lg py-2 text-xs font-medium text-gray-700"
         >
@@ -150,7 +136,7 @@ function NextUp({ next, current, prev }: { next?: Visit; current?: Visit; prev?:
         </button>
         <button
           onClick={() => setScribeOpen(true)}
-          className="col-span-2 flex items-center justify-center gap-1.5 border border-gray-200 hover:bg-gray-50 rounded-lg py-2 text-xs font-medium text-gray-700"
+          className="flex items-center justify-center gap-1.5 border border-gray-200 hover:bg-gray-50 rounded-lg py-2 text-xs font-medium text-gray-700"
         >
           <Mic className="w-3.5 h-3.5" /> Voice Scribe
         </button>
