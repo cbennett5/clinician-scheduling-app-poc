@@ -93,7 +93,7 @@ export default function MySchedule() {
 
           {closed.length > 0 && (
             <SectionCard
-              title="Visits Closed"
+              title="Documentation Complete"
               count={closed.length}
               tint="green"
               icon={<CheckSquare className="w-5 h-5" />}

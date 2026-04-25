@@ -5,7 +5,7 @@ const NEXT_LABEL: Partial<Record<LifecycleState, { full: string; compact: string
   confirmed:         { full: 'Mark En Route',        compact: 'En route' },
   en_route:          { full: 'Start visit',          compact: 'Start' },
   in_progress:       { full: 'Complete visit',       compact: 'Complete' },
-  completed_no_docs: { full: 'Close out visit',      compact: 'Close out' },
+  completed_no_docs: { full: 'Mark documentation complete', compact: 'Mark complete' },
 };
 
 export function LifecycleActionButton({

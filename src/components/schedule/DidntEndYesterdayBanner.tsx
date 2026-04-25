@@ -46,7 +46,7 @@ export function DidntEndYesterdayBanner() {
           You didn't end your day yesterday — Started at {startLabel}
         </p>
         <p className="text-xs text-amber-700 mt-0.5">
-          Set an end time to close out {yesterday}.
+          Set an end time to finalize {yesterday}.
         </p>
       </div>
       <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 shrink-0">
