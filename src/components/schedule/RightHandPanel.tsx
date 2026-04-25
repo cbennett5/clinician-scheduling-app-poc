@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useSchedule } from '@/state/scheduleStore';
 import type { Visit } from '@/data/types';
-import { Navigation, Phone, Mic, PanelRightClose, PanelRightOpen, FileText } from 'lucide-react';
+import { Mic, PanelRightClose, PanelRightOpen, FileText } from 'lucide-react';
 import { phoneHref, addressHref } from '@/lib/contactHref';
 import { MockRouteMap } from './MockRouteMap';
 import { mockDriveTime } from '@/lib/driveTime';
@@ -112,22 +112,8 @@ function NextUp({ next, current, prev }: { next?: Visit; current?: Visit; prev?:
         </a>
       </div>
 
-      {/* Quick action grid */}
+      {/* Quick actions — address/phone above are already tappable for maps/call */}
       <div className="grid grid-cols-2 gap-2">
-        <a
-          href={addressHref(next.patient.address)}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex items-center justify-center gap-1.5 border border-gray-200 hover:bg-gray-50 rounded-lg py-2 text-xs font-medium text-gray-700"
-        >
-          <Navigation className="w-3.5 h-3.5" /> Navigate
-        </a>
-        <a
-          href={phoneHref(next.patient.phone)}
-          className="flex items-center justify-center gap-1.5 border border-gray-200 hover:bg-gray-50 rounded-lg py-2 text-xs font-medium text-gray-700"
-        >
-          <Phone className="w-3.5 h-3.5" /> Call
-        </a>
         <button
           onClick={() => setDocsOpen(true)}
           className="flex items-center justify-center gap-1.5 border border-gray-200 hover:bg-gray-50 rounded-lg py-2 text-xs font-medium text-gray-700"
