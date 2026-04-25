@@ -190,9 +190,6 @@ export function VisitCard({ visit }: { visit: Visit }) {
             <div className="flex items-center gap-2 flex-wrap">
               <span className="bg-gray-100 text-gray-700 text-xs font-medium px-2 py-0.5 rounded">{visit.serviceCode}</span>
               <EditableDuration visitId={visit.id} durationMinutes={visit.durationMinutes} />
-              {visit.buddyCodes.length > 0 && (
-                <span className="text-xs text-gray-500">· {visit.buddyCodes.length} required action{visit.buddyCodes.length !== 1 ? 's' : ''}</span>
-              )}
             </div>
             <RequiredActions visitId={visit.id} codes={visit.buddyCodes} visitState={visit.state} />
             <div className="pt-2 border-t border-gray-100">
@@ -250,7 +247,8 @@ export function VisitCard({ visit }: { visit: Visit }) {
               </div>
             </div>
           </div>
-          {/* Compact meta row — combines address, phone, service code, duration in one line */}
+          {/* Compact meta row — combines address, phone, service code, duration in one line.
+              Required-action count is intentionally NOT shown here — the RequiredActions panel below already shows "Required Actions (N)". */}
           <div className="flex items-center flex-wrap gap-x-3 gap-y-1 text-xs text-gray-600 mt-1">
             <a href={addressHref(visit.patient.address)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 hover:text-blue-600 hover:underline">
               <MapPin className="w-3 h-3 shrink-0" /> <span className="truncate max-w-[260px]">{visit.patient.address}</span>
@@ -260,9 +258,6 @@ export function VisitCard({ visit }: { visit: Visit }) {
             </a>
             <span className="bg-gray-100 text-gray-700 text-[10px] font-medium px-1.5 py-0.5 rounded">{visit.serviceCode}</span>
             <EditableDuration visitId={visit.id} durationMinutes={visit.durationMinutes} />
-            {visit.buddyCodes.length > 0 && (
-              <span className="text-gray-500">{visit.buddyCodes.length} required action{visit.buddyCodes.length !== 1 ? 's' : ''}</span>
-            )}
           </div>
 
           <RequiredActions visitId={visit.id} codes={visit.buddyCodes} visitState={visit.state} />
