@@ -1,7 +1,7 @@
 import { useSchedule } from '@/state/scheduleStore';
 import { mockDriveTime } from '@/lib/driveTime';
 import type { Visit } from '@/data/types';
-import { useIsMobile } from '@/viewport/ViewportContext';
+import { useIsMobile, useIsTabletOrSmaller } from '@/viewport/ViewportContext';
 
 function fmtDuration(totalMinutes: number): string {
   if (totalMinutes < 60) return `${totalMinutes} min`;

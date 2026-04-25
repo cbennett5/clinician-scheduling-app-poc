@@ -212,7 +212,7 @@ export function VisitCard({ visit }: { visit: Visit }) {
 
   // ----- Desktop full card -----
   return (
-    <div className={`bg-white border border-gray-200 rounded-xl p-4 shadow-sm transition-all duration-300 ${justReordered ? 'ring-2 ring-blue-400 scale-[1.01] shadow-md' : ''}`}>
+    <div className={`bg-white border border-gray-200 rounded-xl p-3 shadow-sm transition-all duration-300 ${justReordered ? 'ring-2 ring-blue-400 scale-[1.01] shadow-md' : ''}`}>
       <div className="flex items-start gap-3">
         <div className="w-16 text-sm font-medium text-gray-900 tabular-nums">
           {visit.state === 'unscheduled' ? (
@@ -248,45 +248,41 @@ export function VisitCard({ visit }: { visit: Visit }) {
               </div>
             </div>
           </div>
-          <div className="text-xs text-gray-600 space-y-1">
-            <a href={addressHref(visit.patient.address)} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 hover:text-blue-600 hover:underline">
-              <MapPin className="w-3 h-3" /> {visit.patient.address}
+          {/* Compact meta row — combines address, phone, service code, duration in one line */}
+          <div className="flex items-center flex-wrap gap-x-3 gap-y-1 text-xs text-gray-600 mt-1">
+            <a href={addressHref(visit.patient.address)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 hover:text-blue-600 hover:underline">
+              <MapPin className="w-3 h-3 shrink-0" /> <span className="truncate max-w-[260px]">{visit.patient.address}</span>
             </a>
-            <a href={phoneHref(visit.patient.phone)} className="flex items-center gap-1.5 hover:text-blue-600 hover:underline">
-              <Phone className="w-3 h-3" /> {visit.patient.phone}
+            <a href={phoneHref(visit.patient.phone)} className="inline-flex items-center gap-1 hover:text-blue-600 hover:underline">
+              <Phone className="w-3 h-3 shrink-0" /> {visit.patient.phone}
             </a>
-          </div>
-          <div className="flex items-center gap-2 mt-2">
-            <span className="bg-gray-100 text-gray-700 text-xs font-medium px-2 py-0.5 rounded">{visit.serviceCode}</span>
+            <span className="bg-gray-100 text-gray-700 text-[10px] font-medium px-1.5 py-0.5 rounded">{visit.serviceCode}</span>
             <EditableDuration visitId={visit.id} durationMinutes={visit.durationMinutes} />
             {visit.buddyCodes.length > 0 && (
-              <span className="text-xs text-gray-500">· {visit.buddyCodes.length} required action{visit.buddyCodes.length !== 1 ? 's' : ''}</span>
+              <span className="text-gray-500">{visit.buddyCodes.length} required action{visit.buddyCodes.length !== 1 ? 's' : ''}</span>
             )}
           </div>
+
           <RequiredActions visitId={visit.id} codes={visit.buddyCodes} visitState={visit.state} />
+
           {blockedFromCloseout && (
-            <div className="mt-2 flex items-start gap-2 text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-md px-3 py-2">
-              <svg className="w-3.5 h-3.5 mt-0.5 shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M8.485 2.495c.673-1.167 2.357-1.167 3.03 0l6.28 10.875c.673 1.167-.17 2.625-1.516 2.625H3.72c-1.347 0-2.189-1.458-1.515-2.625L8.485 2.495zM10 5a.75.75 0 01.75.75v3.5a.75.75 0 01-1.5 0v-3.5A.75.75 0 0110 5zm0 9a1 1 0 100-2 1 1 0 000 2z" clipRule="evenodd"/></svg>
-              <span>
-                <strong className="font-semibold">{unattestedCount} required action{unattestedCount !== 1 ? 's' : ''} must be attested</strong> before documentation can be marked complete. Expand "Required Actions" above to attest.
-              </span>
+            <div className="mt-1.5 flex items-start gap-1.5 text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded px-2 py-1.5">
+              <svg className="w-3 h-3 mt-0.5 shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M8.485 2.495c.673-1.167 2.357-1.167 3.03 0l6.28 10.875c.673 1.167-.17 2.625-1.516 2.625H3.72c-1.347 0-2.189-1.458-1.515-2.625L8.485 2.495zM10 5a.75.75 0 01.75.75v3.5a.75.75 0 01-1.5 0v-3.5A.75.75 0 0110 5zm0 9a1 1 0 100-2 1 1 0 000 2z" clipRule="evenodd"/></svg>
+              <span><strong className="font-semibold">{unattestedCount} required action{unattestedCount !== 1 ? 's' : ''}</strong> must be attested before docs can be marked complete.</span>
             </div>
           )}
           {isTightSchedule && (
-            <p className="mt-1.5 text-xs text-amber-700">
-              ⚠ Tight schedule — drive time may exceed gap to previous visit.
-            </p>
+            <p className="mt-1 text-[11px] text-amber-700">⚠ Tight schedule — drive time may exceed gap to previous visit.</p>
           )}
+
           <VisitNotes visitId={visit.id} notes={visit.notes} />
-          <div className="mt-4 pt-3 border-t border-gray-100">
-            <button
-              onClick={() => setDetailsOpen(o => !o)}
-              className="text-xs font-medium text-blue-600 hover:underline inline-flex items-center gap-1"
-            >
-              {detailsOpen ? 'Hide details' : 'View details'}
-              <span className="text-[10px]">{detailsOpen ? '▲' : '▼'}</span>
-            </button>
-          </div>
+
+          <button
+            onClick={() => setDetailsOpen(o => !o)}
+            className="mt-2 text-[11px] text-blue-600 hover:underline inline-flex items-center gap-1"
+          >
+            {detailsOpen ? 'Hide patient details ▲' : 'View patient details ▼'}
+          </button>
           {detailsOpen && <PatientDetailsPanel patient={visit.patient} />}
         </div>
       </div>
