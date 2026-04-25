@@ -223,7 +223,7 @@ export function VisitCard({ visit }: { visit: Visit }) {
         </div>
         <div className="flex-1 min-w-0">
           <div className="flex items-start justify-between gap-2 mb-1 flex-wrap">
-            <h3 className="text-base font-semibold text-gray-900 break-words min-w-0 flex-1">{visit.patient.name}</h3>
+            <h3 className="text-base font-semibold text-gray-900 flex-1 min-w-[160px]" style={{ wordBreak: 'normal', overflowWrap: 'normal' }}>{visit.patient.name}</h3>
             <div className="flex items-center gap-2 shrink-0 flex-wrap justify-end">
               <StatusPill state={visit.state} responsive />
               {visit.state === 'in_progress' ? (
