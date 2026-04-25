@@ -2,8 +2,9 @@ import { useSchedule } from '@/state/scheduleStore';
 import type { DayKey } from '@/state/scheduleStore';
 
 interface Props {
-  showDailyTarget?: boolean; // profile view only
-  showOnCall?: boolean;      // both views; defaults true
+  /** Deprecated — kept for compatibility with existing call sites. The standalone Daily Target stepper has been removed; the points stepper is the single source of truth. */
+  showDailyTarget?: boolean;
+  showOnCall?: boolean; // both views; defaults true
 }
 
 const DAY_LABELS: Record<DayKey, string> = {
@@ -19,7 +20,7 @@ const DAY_LABELS: Record<DayKey, string> = {
 const ALL_DAYS: DayKey[] = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
 const WEEKEND_DAYS: DayKey[] = ['sat', 'sun'];
 
-export default function WeeklyScheduleEditor({ showDailyTarget = false, showOnCall = true }: Props) {
+export default function WeeklyScheduleEditor({ showOnCall = true }: Props) {
   const { state, dispatch } = useSchedule();
   const { weeklySchedule } = state;
 
@@ -103,29 +104,6 @@ export default function WeeklyScheduleEditor({ showDailyTarget = false, showOnCa
                     </span>
                   </div>
 
-                  {/* Daily Target stepper (profile view only) */}
-                  {showDailyTarget && (
-                    <div className="flex items-center gap-2 ml-4 pl-4 border-l border-gray-100">
-                      <span className="text-xs text-gray-500 whitespace-nowrap">Daily target:</span>
-                      <button
-                        onClick={() => updateDay(day, { dailyTarget: Math.max(0, (sched.dailyTarget ?? sched.points) - 1) })}
-                        className="w-6 h-6 border border-gray-200 rounded text-gray-600 hover:bg-gray-100 flex items-center justify-center text-xs"
-                        aria-label={`Decrease daily target for ${DAY_LABELS[day]}`}
-                      >
-                        −
-                      </button>
-                      <span className="text-sm w-5 text-center tabular-nums">
-                        {sched.dailyTarget ?? sched.points}
-                      </span>
-                      <button
-                        onClick={() => updateDay(day, { dailyTarget: (sched.dailyTarget ?? sched.points) + 1 })}
-                        className="w-6 h-6 border border-gray-200 rounded text-gray-600 hover:bg-gray-100 flex items-center justify-center text-xs"
-                        aria-label={`Increase daily target for ${DAY_LABELS[day]}`}
-                      >
-                        +
-                      </button>
-                    </div>
-                  )}
                 </>
               ) : (
                 <>
