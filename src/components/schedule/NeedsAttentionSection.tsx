@@ -1,9 +1,13 @@
+import { useState } from 'react';
 import { useSchedule } from '@/state/scheduleStore';
 import { useIsMobile } from '@/viewport/ViewportContext';
+import { ChartingHandoffModal } from '@/components/modals/ChartingHandoffModal';
 
 export function NeedsAttentionSection() {
   const { state } = useSchedule();
   const isMobile = useIsMobile();
+  const [completeDocsOpen, setCompleteDocsOpen] = useState(false);
+  const [qaReviewOpen, setQaReviewOpen] = useState(false);
 
   return (
     <>
@@ -22,7 +26,10 @@ export function NeedsAttentionSection() {
                     <div className="h-full bg-yellow-500" style={{ width: `${v.documentationProgress ?? 0}%` }} />
                   </div>
                 </div>
-                <button className={`text-sm text-blue-600 hover:underline font-medium whitespace-nowrap ${isMobile ? 'self-start mt-1' : ''}`}>
+                <button
+                  onClick={() => setCompleteDocsOpen(true)}
+                  className={`text-sm text-blue-600 hover:underline font-medium whitespace-nowrap ${isMobile ? 'self-start mt-1' : ''}`}
+                >
                   {isMobile ? 'Complete →' : 'Complete Documentation →'}
                 </button>
               </div>
@@ -43,7 +50,10 @@ export function NeedsAttentionSection() {
                   </p>
                   <p className="text-sm text-gray-700 mt-1 italic">"{v.qaRejection?.reason}"</p>
                 </div>
-                <button className={`text-sm text-blue-600 hover:underline font-medium whitespace-nowrap ${isMobile ? 'self-start' : ''}`}>
+                <button
+                  onClick={() => setQaReviewOpen(true)}
+                  className={`text-sm text-blue-600 hover:underline font-medium whitespace-nowrap ${isMobile ? 'self-start' : ''}`}
+                >
                   {isMobile ? 'Review →' : 'Review & Fix →'}
                 </button>
               </div>
@@ -51,6 +61,8 @@ export function NeedsAttentionSection() {
           ))}
         </div>
       )}
+      <ChartingHandoffModal open={completeDocsOpen} onOpenChange={setCompleteDocsOpen} flow="complete-docs" />
+      <ChartingHandoffModal open={qaReviewOpen} onOpenChange={setQaReviewOpen} flow="qa-review" />
     </>
   );
 }

@@ -1,6 +1,8 @@
+import { useState } from 'react';
 import { useSchedule } from '@/state/scheduleStore';
 import type { Visit } from '@/data/types';
 import { useIsMobile } from '@/viewport/ViewportContext';
+import { ChartingHandoffModal } from '@/components/modals/ChartingHandoffModal';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -27,6 +29,7 @@ function relativeTime(isoTime?: string): string {
 
 function DocsRow({ visit }: { visit: Visit }) {
   const isMobile = useIsMobile();
+  const [handoffOpen, setHandoffOpen] = useState(false);
   const progress = visit.documentationProgress ?? 0;
   const unattestedCount = visit.buddyCodes.filter(b => !b.attested).length;
   const completedAt = relativeTime(visit.endTime);
@@ -39,10 +42,14 @@ function DocsRow({ visit }: { visit: Visit }) {
           <h4 className="text-sm font-semibold text-gray-900">{visit.patient.name}</h4>
           <p className="text-xs text-gray-500 mt-0.5">{visit.serviceCode}</p>
         </div>
-        <button className={`text-sm text-blue-600 hover:underline font-medium whitespace-nowrap ${isMobile ? 'self-start' : ''}`}>
+        <button
+          onClick={() => setHandoffOpen(true)}
+          className={`text-sm text-blue-600 hover:underline font-medium whitespace-nowrap ${isMobile ? 'self-start' : ''}`}
+        >
           {isMobile ? 'Complete →' : 'Complete Documentation →'}
         </button>
       </div>
+      <ChartingHandoffModal open={handoffOpen} onOpenChange={setHandoffOpen} flow="complete-docs" />
 
       {/* Row 2: progress bar + timestamp + unattested warning */}
       <div className="flex flex-wrap items-center gap-3">
