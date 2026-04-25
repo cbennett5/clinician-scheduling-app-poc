@@ -38,13 +38,15 @@ function Sidebar({ onOpenCalendar, calendarOpen }: { onOpenCalendar: () => void;
         <CalendarDays className="w-3.5 h-3.5 shrink-0" />
         Calendar
       </button>
-      {link('/stats', 'Clinician Stats')}
-      {link('/onboarding', 'Onboarding')}
       <div className="text-[10px] uppercase tracking-wide text-gray-400 px-4 pt-3 pb-1 mt-2">Profile</div>
       {link('/profile', 'Weekly Schedule')}
       {link('/skills', 'Skills & Certifications')}
       {link('/service-area', 'Service Area')}
       {link('/visit-restrictions', 'Visit Restrictions')}
+      {link('/stats', 'Clinician Stats')}
+      <div className="mt-auto pt-3 border-t border-gray-100">
+        {link('/onboarding', 'Onboarding')}
+      </div>
     </aside>
   );
 }
@@ -88,12 +90,15 @@ function MobileMenuSheet({ open, onClose, onOpenCalendar }: { open: boolean; onC
           <CalendarDays className="w-3.5 h-3.5 shrink-0" /> Calendar
         </button>
         {item('/stats', 'Clinician Stats')}
-        {item('/onboarding', 'Onboarding')}
         <div className="text-[10px] uppercase tracking-wide text-gray-400 px-4 pt-3 pb-1 mt-2">Profile</div>
         {item('/profile', 'Weekly Schedule')}
         {item('/skills', 'Skills & Certifications')}
         {item('/service-area', 'Service Area')}
         {item('/visit-restrictions', 'Visit Restrictions')}
+        {item('/stats', 'Clinician Stats')}
+        <div className="mt-3 pt-3 border-t border-gray-100">
+          {item('/onboarding', 'Onboarding')}
+        </div>
       </div>
     </div>
   );

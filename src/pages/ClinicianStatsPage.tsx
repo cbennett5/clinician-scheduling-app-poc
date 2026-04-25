@@ -92,6 +92,9 @@ export default function ClinicianStatsPage() {
       <Link to="/schedule" className="text-sm text-blue-600 hover:underline">← Back to My Schedule</Link>
       <h1 className="text-2xl font-semibold text-gray-900 mt-3">Clinician Stats</h1>
       <p className="text-sm text-gray-500 mt-1">A quick snapshot of your scheduled work, productivity, and on-the-road time. Computed from currently-loaded visit data — would be a real rolling-window report in the production app.</p>
+      <div className="mt-3 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 text-xs text-amber-800">
+        <strong className="font-semibold">POC mock — out of scope for V1.</strong> This page is a sketch of what a clinician-facing stats dashboard could look like. It isn't part of the V1 PRD scope; the design here is purely to illustrate possibilities for engineering and stakeholders.
+      </div>
 
       {/* Top metric grid */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 mt-6">

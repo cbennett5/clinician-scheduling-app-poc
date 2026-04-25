@@ -374,6 +374,9 @@ export default function VisitRestrictionsPage() {
         Set daily or weekly caps on specific visit types. Schedulers will respect these limits when
         assigning visits to you.
       </p>
+      <div className="mt-3 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 text-xs text-amber-800">
+        <strong className="font-semibold">POC mock — out of scope for V1.</strong> This screen demonstrates the shape of the feature; the V1 release will not include clinician-set visit restrictions. Per PRD §7.4, the data model is in place but the enforcement layer (scheduler warnings) is part of Part B scope.
+      </div>
 
       {/* Info callout */}
       <div className="mt-5 bg-blue-50 border border-blue-200 rounded-xl px-4 py-3 text-sm text-blue-800">
