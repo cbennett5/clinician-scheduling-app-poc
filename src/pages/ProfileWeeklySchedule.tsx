@@ -92,8 +92,8 @@ export default function ProfileWeeklySchedule() {
   const workingDays = enabledDays.length;
   const dailyAvgHours = workingDays > 0 ? totalHours / workingDays : 0;
 
-  const COMPLETION_TARGET = 28;
-  const ptsPct = (totalPoints / COMPLETION_TARGET) * 100;
+  const FT_TARGET = 35;
+  const ptsPct = (totalPoints / FT_TARGET) * 100;
 
   const currentWeekLabel = 'Week of Apr 20 – Apr 26';
 
@@ -123,9 +123,9 @@ export default function ProfileWeeklySchedule() {
       <div className={`grid ${isMobile ? 'grid-cols-2' : 'grid-cols-4'} gap-3 mt-6`}>
         <SummaryCard
           label="Total Points This Week"
-          value={`${totalPoints} / ${COMPLETION_TARGET}`}
-          sub="vs. completion expectation"
-          progress={{ pct: ptsPct, green: totalPoints >= COMPLETION_TARGET }}
+          value={`${totalPoints} / ${FT_TARGET}`}
+          sub="Full-time minimum: 35 / week"
+          progress={{ pct: ptsPct, green: totalPoints >= FT_TARGET }}
         />
         <SummaryCard
           label="Total Working Hours"

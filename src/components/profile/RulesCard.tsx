@@ -83,14 +83,9 @@ export default function RulesCard() {
 
         {/* Guidance text */}
         {isFT ? (
-          <>
-            <p className="text-xs text-blue-800 mt-2 font-semibold">
-              Full-time availability: 35 points/week (required)
-            </p>
-            <p className="text-xs text-blue-700 mt-0.5">
-              Expected completion: 28 points/week to maintain full-time status
-            </p>
-          </>
+          <p className="text-xs text-blue-800 mt-2 font-semibold">
+            Full-time clinicians are required to do a minimum of 7 points a day for 5 days (35/week) to be considered full-time.
+          </p>
         ) : (
           <p className="text-xs text-gray-500 mt-2">
             Part-time clinicians have no minimum. Set availability that works for you.
