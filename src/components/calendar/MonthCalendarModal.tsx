@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useCallback } from 'react';
+import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import type { ReactNode } from 'react';
 import {
   ChevronLeft,
@@ -6,6 +6,8 @@ import {
   Clock,
   CheckCircle2,
   Minus,
+  Search,
+  X,
 } from 'lucide-react';
 import {
   Dialog,
@@ -102,6 +104,24 @@ function buildCalendarGrid(year: number, month: number): string[] {
     cells.push(dateToISO(d));
   }
   return cells;
+}
+
+/** e.g. "Tue, Apr 21" */
+function formatSearchDate(iso: string): string {
+  const dt = isoToDate(iso);
+  return dt.toLocaleDateString('en-US', {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'UTC',
+  });
+}
+
+/** Returns "HH:MM" from an ISO datetime string's time portion */
+function formatTime24(isoWithTime: string): string {
+  const timePart = isoWithTime.split('T')[1];
+  if (!timePart) return '';
+  return timePart.slice(0, 5);
 }
 
 // ─── Cell event types ─────────────────────────────────────────────────────────
@@ -594,6 +614,145 @@ function LegendSwatch({ children, color }: { children: ReactNode; color: string 
   );
 }
 
+// ─── Patient Search Results ───────────────────────────────────────────────────
+
+interface SearchVisitRow {
+  iso: string;
+  visit: Visit;
+}
+
+interface PatientGroup {
+  patientName: string;
+  patientId: string;
+  rows: SearchVisitRow[];
+  nextUpcomingISO: string | null;
+}
+
+interface PatientSearchResultsProps {
+  query: string;
+  visitsByDate: Record<string, Visit[]>;
+  onRowClick: (iso: string) => void;
+}
+
+function PatientSearchResults({ query, visitsByDate, onRowClick }: PatientSearchResultsProps) {
+  const groups = useMemo<PatientGroup[]>(() => {
+    const lower = query.trim().toLowerCase();
+    if (!lower) return [];
+
+    // Gather all matching visits across all dates
+    const allRows: SearchVisitRow[] = [];
+    for (const [iso, visits] of Object.entries(visitsByDate)) {
+      for (const visit of visits) {
+        if (visit.patient.name.toLowerCase().includes(lower)) {
+          allRows.push({ iso, visit });
+        }
+      }
+    }
+
+    // Sort by date ascending, then by startTime within the day
+    allRows.sort((a, b) => {
+      if (a.iso !== b.iso) return a.iso.localeCompare(b.iso);
+      const ta = a.visit.startTime ?? '';
+      const tb = b.visit.startTime ?? '';
+      return ta.localeCompare(tb);
+    });
+
+    // Group by patient id
+    const byPatient = new Map<string, PatientGroup>();
+    for (const row of allRows) {
+      const pid = row.visit.patient.id;
+      if (!byPatient.has(pid)) {
+        byPatient.set(pid, {
+          patientName: row.visit.patient.name,
+          patientId: pid,
+          rows: [],
+          nextUpcomingISO: null,
+        });
+      }
+      byPatient.get(pid)!.rows.push(row);
+    }
+
+    // Compute next upcoming ISO per patient (>= TODAY_ISO)
+    for (const group of byPatient.values()) {
+      const upcoming = group.rows.find(r => r.iso >= TODAY_ISO);
+      group.nextUpcomingISO = upcoming ? upcoming.iso : null;
+    }
+
+    // Sort groups alphabetically by name
+    return Array.from(byPatient.values()).sort((a, b) =>
+      a.patientName.localeCompare(b.patientName)
+    );
+  }, [query, visitsByDate]);
+
+  if (groups.length === 0) {
+    return (
+      <div className="flex flex-col items-center justify-center py-12 text-gray-400">
+        <Search className="w-8 h-8 mb-3 opacity-40" />
+        <p className="text-sm">No appointments found for &lsquo;{query}&rsquo;.</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-6">
+      {groups.map((group) => (
+        <div key={group.patientId}>
+          {/* Patient summary header */}
+          <div className="px-1 mb-2">
+            <div className="text-base font-bold text-gray-900 leading-tight">
+              {group.patientName}
+            </div>
+            <div className="text-xs text-gray-500 mt-0.5">
+              {group.rows.length} appointment{group.rows.length !== 1 ? 's' : ''}
+              {' · '}
+              {group.nextUpcomingISO
+                ? `Next: ${formatSearchDate(group.nextUpcomingISO)}`
+                : 'No upcoming'}
+            </div>
+          </div>
+
+          {/* Visit rows */}
+          <div className="rounded-xl border border-gray-100 overflow-hidden divide-y divide-gray-50">
+            {group.rows.map(({ iso, visit }) => (
+              <button
+                key={visit.id}
+                className="w-full text-left px-4 py-3 hover:bg-gray-50 active:bg-gray-100 transition-colors cursor-pointer"
+                onClick={() => onRowClick(iso)}
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0 flex-1">
+                    {/* Date */}
+                    <div className="text-xs font-semibold text-gray-700 mb-1">
+                      {formatSearchDate(iso)}
+                    </div>
+                    {/* Time · duration · service code */}
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                      <span className="text-[11px] text-gray-500">
+                        {visit.startTime ? formatTime24(visit.startTime) : 'TBD'}
+                      </span>
+                      <span className="text-[11px] text-gray-400">·</span>
+                      <span className="text-[11px] text-gray-500">
+                        {formatMinutes(visit.durationMinutes)}
+                      </span>
+                      <span className="text-[11px] text-gray-400">·</span>
+                      <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-sky-50 border border-sky-200 text-[10px] font-medium text-sky-700">
+                        {visit.serviceCode}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="shrink-0 mt-0.5">
+                    <StatusPill state={visit.state} compact />
+                  </div>
+                </div>
+              </button>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 // ─── Main Modal Component ─────────────────────────────────────────────────────
 
 interface MonthCalendarModalProps {
@@ -625,7 +784,10 @@ export function MonthCalendarModal({ open, onOpenChange, initialDate }: MonthCal
 
   const [selectedISO, setSelectedISO] = useState<string | null>(null);
   const [popoverISO, setPopoverISO] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
   const clickTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const isSearching = searchQuery.trim() !== '';
 
   const cells = buildCalendarGrid(viewYear, viewMonth);
 
@@ -680,6 +842,7 @@ export function MonthCalendarModal({ open, onOpenChange, initialDate }: MonthCal
 
   function handleGoToDay(iso: string) {
     dispatch({ type: 'SET_CURRENT_DATE', date: iso });
+    setSearchQuery('');
     onOpenChange(false);
   }
 
@@ -711,94 +874,165 @@ export function MonthCalendarModal({ open, onOpenChange, initialDate }: MonthCal
         <DialogTitle className="sr-only">Month Calendar</DialogTitle>
 
         {/* ── Header row ──────────────────────────────────────────────────── */}
-        <div className={`flex items-center justify-between ${isMobile ? 'mb-2' : 'mb-4'}`}>
-          <div className="flex items-center gap-1">
-            <button
-              onClick={prevMonth}
-              className="p-1.5 rounded-lg hover:bg-gray-100 transition-colors"
-              aria-label="Previous month"
-            >
-              <ChevronLeft className="w-4 h-4 text-gray-600" />
-            </button>
-            <h2 className={`${isMobile ? 'text-base' : 'text-lg'} font-semibold text-gray-900 min-w-[140px] text-center`}>
-              {formatMonthYear(viewYear, viewMonth)}
-            </h2>
-            <button
-              onClick={nextMonth}
-              className="p-1.5 rounded-lg hover:bg-gray-100 transition-colors"
-              aria-label="Next month"
-            >
-              <ChevronRight className="w-4 h-4 text-gray-600" />
-            </button>
-          </div>
-          <button
-            onClick={goToToday}
-            className="text-sm text-blue-600 font-medium hover:text-blue-700 hover:underline"
-          >
-            Today
-          </button>
-        </div>
-
-        {/* ── Weekday header ───────────────────────────────────────────────── */}
-        <div className="grid grid-cols-7 gap-1 mb-1">
-          {(isMobile ? WEEKDAY_LABELS_SHORT : WEEKDAY_LABELS).map((label, i) => (
-            <div
-              key={i}
-              className="text-[10px] font-semibold uppercase tracking-wide text-gray-400 text-center py-1"
-            >
-              {label}
+        <div className={isMobile ? 'mb-2' : 'mb-4'}>
+          {/* Month nav + Today button */}
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-1">
+              <button
+                onClick={prevMonth}
+                className="p-1.5 rounded-lg hover:bg-gray-100 transition-colors"
+                aria-label="Previous month"
+              >
+                <ChevronLeft className="w-4 h-4 text-gray-600" />
+              </button>
+              <h2 className={`${isMobile ? 'text-base' : 'text-lg'} font-semibold text-gray-900 min-w-[140px] text-center`}>
+                {formatMonthYear(viewYear, viewMonth)}
+              </h2>
+              <button
+                onClick={nextMonth}
+                className="p-1.5 rounded-lg hover:bg-gray-100 transition-colors"
+                aria-label="Next month"
+              >
+                <ChevronRight className="w-4 h-4 text-gray-600" />
+              </button>
             </div>
-          ))}
+            {/* On desktop, search input sits inline to the right of Today */}
+            {!isMobile && (
+              <div className="flex items-center gap-3">
+                <div className="relative">
+                  <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400 pointer-events-none" />
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={e => setSearchQuery(e.target.value)}
+                    placeholder="Search patient name…"
+                    className="pl-8 pr-7 py-1.5 text-sm rounded-lg border border-gray-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-300 w-52"
+                  />
+                  {searchQuery && (
+                    <button
+                      onClick={() => setSearchQuery('')}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                      aria-label="Clear search"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+                <button
+                  onClick={goToToday}
+                  className="text-sm text-blue-600 font-medium hover:text-blue-700 hover:underline whitespace-nowrap"
+                >
+                  Today
+                </button>
+              </div>
+            )}
+            {isMobile && (
+              <button
+                onClick={goToToday}
+                className="text-sm text-blue-600 font-medium hover:text-blue-700 hover:underline"
+              >
+                Today
+              </button>
+            )}
+          </div>
+
+          {/* Mobile: search input on its own row below */}
+          {isMobile && (
+            <div className="relative mt-2">
+              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={e => setSearchQuery(e.target.value)}
+                placeholder="Search patient name…"
+                className="w-full pl-9 pr-8 py-2 text-sm rounded-lg border border-gray-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-300"
+              />
+              {searchQuery && (
+                <button
+                  onClick={() => setSearchQuery('')}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                  aria-label="Clear search"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              )}
+            </div>
+          )}
         </div>
 
-        {/* ── Calendar grid ────────────────────────────────────────────────── */}
-        <div className={`grid grid-cols-7 ${isMobile ? 'gap-0.5' : 'gap-1'} ${isMobile ? 'flex-1' : ''}`}>
-          {cells.map((iso, idx) => {
-            const events = buildCellEvents(
-              iso,
-              state.visitsByDate[iso] ?? [],
-              state.scheduleExceptions
-            );
-            const dayKey = dayKeyFromDate(iso);
-            const isDayOff = !state.weeklySchedule[dayKey as keyof typeof state.weeklySchedule]?.enabled;
-            const hasModifiedHours = state.scheduleExceptions.some(
-              ex => ex.type === 'modified_hours' && iso >= ex.startDate && iso <= (ex.endDate ?? ex.startDate)
-            );
-            const hasException = state.scheduleExceptions.some(ex => {
-              if (ex.type === 'stop') return false;
-              return iso >= ex.startDate && iso <= (ex.endDate ?? ex.startDate);
-            });
-            return (
-              <CalendarCell
-                key={iso}
-                iso={iso}
-                currentMonth={viewMonth}
-                isSelected={selectedISO === iso}
-                isToday={iso === TODAY_ISO}
-                isDayOff={isDayOff}
-                hasModifiedHours={hasModifiedHours}
-                hasException={hasException}
-                events={events}
-                isMobile={isMobile}
-                onClick={() => handleCellClick(iso, events)}
-                onDoubleClick={() => handleGoToDay(iso)}
-                showPopover={popoverISO === iso}
-                popoverSide={getPopoverSide(idx)}
-                onPopoverClose={() => setPopoverISO(null)}
+        {/* ── Calendar grid OR Search results ──────────────────────────────── */}
+        {isSearching ? (
+          <div className={`overflow-y-auto ${isMobile ? 'flex-1' : 'max-h-[520px]'} pr-0.5`}>
+            <PatientSearchResults
+              query={searchQuery}
+              visitsByDate={state.visitsByDate}
+              onRowClick={handleGoToDay}
+            />
+          </div>
+        ) : (
+          <>
+            {/* ── Weekday header ─────────────────────────────────────────────── */}
+            <div className="grid grid-cols-7 gap-1 mb-1">
+              {(isMobile ? WEEKDAY_LABELS_SHORT : WEEKDAY_LABELS).map((label, i) => (
+                <div
+                  key={i}
+                  className="text-[10px] font-semibold uppercase tracking-wide text-gray-400 text-center py-1"
+                >
+                  {label}
+                </div>
+              ))}
+            </div>
+
+            {/* ── Calendar grid ──────────────────────────────────────────────── */}
+            <div className={`grid grid-cols-7 ${isMobile ? 'gap-0.5' : 'gap-1'} ${isMobile ? 'flex-1' : ''}`}>
+              {cells.map((iso, idx) => {
+                const events = buildCellEvents(
+                  iso,
+                  state.visitsByDate[iso] ?? [],
+                  state.scheduleExceptions
+                );
+                const dayKey = dayKeyFromDate(iso);
+                const isDayOff = !state.weeklySchedule[dayKey as keyof typeof state.weeklySchedule]?.enabled;
+                const hasModifiedHours = state.scheduleExceptions.some(
+                  ex => ex.type === 'modified_hours' && iso >= ex.startDate && iso <= (ex.endDate ?? ex.startDate)
+                );
+                const hasException = state.scheduleExceptions.some(ex => {
+                  if (ex.type === 'stop') return false;
+                  return iso >= ex.startDate && iso <= (ex.endDate ?? ex.startDate);
+                });
+                return (
+                  <CalendarCell
+                    key={iso}
+                    iso={iso}
+                    currentMonth={viewMonth}
+                    isSelected={selectedISO === iso}
+                    isToday={iso === TODAY_ISO}
+                    isDayOff={isDayOff}
+                    hasModifiedHours={hasModifiedHours}
+                    hasException={hasException}
+                    events={events}
+                    isMobile={isMobile}
+                    onClick={() => handleCellClick(iso, events)}
+                    onDoubleClick={() => handleGoToDay(iso)}
+                    showPopover={popoverISO === iso}
+                    popoverSide={getPopoverSide(idx)}
+                    onPopoverClose={() => setPopoverISO(null)}
+                    onGoToDay={handleGoToDay}
+                  />
+                );
+              })}
+            </div>
+
+            {/* ── Mobile Bottom Sheet (rendered at modal level) ───────────────── */}
+            {isMobile && popoverISO && popoverEvents.length > 0 && (
+              <DayBottomSheet
+                iso={popoverISO}
+                events={popoverEvents}
+                onClose={() => setPopoverISO(null)}
                 onGoToDay={handleGoToDay}
               />
-            );
-          })}
-        </div>
-
-        {/* ── Mobile Bottom Sheet (rendered at modal level) ─────────────────── */}
-        {isMobile && popoverISO && popoverEvents.length > 0 && (
-          <DayBottomSheet
-            iso={popoverISO}
-            events={popoverEvents}
-            onClose={() => setPopoverISO(null)}
-            onGoToDay={handleGoToDay}
-          />
+            )}
+          </>
         )}
 
         {/* ── Footer ───────────────────────────────────────────────────────── */}
