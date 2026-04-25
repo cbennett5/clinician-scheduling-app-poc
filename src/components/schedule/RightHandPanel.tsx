@@ -1,13 +1,33 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useSchedule } from '@/state/scheduleStore';
 import type { Visit } from '@/data/types';
 import { Navigation, Phone, Car, Mic, PanelRightClose, PanelRightOpen } from 'lucide-react';
 import { phoneHref, addressHref } from '@/lib/contactHref';
 import { MockRouteMap } from './MockRouteMap';
 
+const MIN_WIDTH = 280;
+const MAX_WIDTH = 600;
+const DEFAULT_WIDTH = 320;
+
 function NextUp({ next, current }: { next?: Visit; current?: Visit }) {
+  const { dispatch } = useSchedule();
   if (!next) return <div className="text-sm text-gray-500">No upcoming visits.</div>;
   const time = next.startTime ? new Date(next.startTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false }) : '—';
+
+  // Mark En Route is meaningful when the visit is in 'confirmed' state.
+  // For other states we use a sensible fallback.
+  const handleMarkEnRoute = () => {
+    if (next.state === 'confirmed') {
+      dispatch({ type: 'MARK_EN_ROUTE', visitId: next.id });
+    } else if (next.state === 'scheduled') {
+      // Confirm first, then mark en route in one click — common shortcut.
+      dispatch({ type: 'CONFIRM_VISIT', visitId: next.id });
+      dispatch({ type: 'MARK_EN_ROUTE', visitId: next.id });
+    } else {
+      dispatch({ type: 'MARK_EN_ROUTE', visitId: next.id });
+    }
+  };
+
   return (
     <div>
       {current && (
@@ -15,7 +35,7 @@ function NextUp({ next, current }: { next?: Visit; current?: Visit }) {
           Currently with: <span className="text-gray-700 font-medium">{current.patient.name}</span>
         </p>
       )}
-      <h3 className="text-lg font-semibold text-gray-900">{next.patient.name}</h3>
+      <h3 className="text-lg font-semibold text-gray-900 break-words">{next.patient.name}</h3>
       <p className="text-sm text-gray-500 mt-0.5">{time} · {next.durationMinutes} min · {next.serviceCode}</p>
       <div className="mt-3 bg-amber-50 border border-amber-200 rounded-lg p-3">
         <p className="text-xs text-amber-700 font-medium">Leave by {time}</p>
@@ -36,16 +56,32 @@ function NextUp({ next, current }: { next?: Visit; current?: Visit }) {
         <p><span className="text-gray-500">Last visit:</span> {next.patient.lastVisit}</p>
       </div>
       <div className="grid grid-cols-2 gap-2 mt-3">
-        {[
-          { icon: Navigation, label: 'Navigate' },
-          { icon: Phone, label: 'Call' },
-          { icon: Car, label: 'Mark En Route' },
-          { icon: Mic, label: 'Voice Scribe' },
-        ].map(({ icon: Icon, label }) => (
-          <button key={label} className="flex items-center justify-center gap-1.5 border border-gray-200 hover:bg-gray-50 rounded-lg py-2 text-xs font-medium text-gray-700">
-            <Icon className="w-3.5 h-3.5" /> {label}
-          </button>
-        ))}
+        <a
+          href={addressHref(next.patient.address)}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex items-center justify-center gap-1.5 border border-gray-200 hover:bg-gray-50 rounded-lg py-2 text-xs font-medium text-gray-700"
+        >
+          <Navigation className="w-3.5 h-3.5" /> Navigate
+        </a>
+        <a
+          href={phoneHref(next.patient.phone)}
+          className="flex items-center justify-center gap-1.5 border border-gray-200 hover:bg-gray-50 rounded-lg py-2 text-xs font-medium text-gray-700"
+        >
+          <Phone className="w-3.5 h-3.5" /> Call
+        </a>
+        <button
+          onClick={handleMarkEnRoute}
+          className="flex items-center justify-center gap-1.5 border border-gray-200 hover:bg-gray-50 rounded-lg py-2 text-xs font-medium text-gray-700"
+        >
+          <Car className="w-3.5 h-3.5" /> Mark En Route
+        </button>
+        <button
+          onClick={() => alert('Voice Scribe is owned by the Charting team — out of scope for this POC.')}
+          className="flex items-center justify-center gap-1.5 border border-gray-200 hover:bg-gray-50 rounded-lg py-2 text-xs font-medium text-gray-700"
+        >
+          <Mic className="w-3.5 h-3.5" /> Voice Scribe
+        </button>
       </div>
     </div>
   );
@@ -60,8 +96,8 @@ function VisitsSummary({ visits, currentId }: { visits: Visit[]; currentId?: str
         const isDone = v.state === 'completed' || v.state === 'completed_no_docs';
         return (
           <li key={v.id} className={`flex items-center gap-3 px-2 py-1.5 rounded ${isCurrent ? 'bg-blue-50' : ''}`}>
-            <span className={`w-5 h-5 rounded-full flex items-center justify-center text-xs font-semibold ${isDone ? 'bg-emerald-100 text-emerald-700' : isCurrent ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-600'}`}>{i + 1}</span>
-            <span className="text-xs text-gray-500 tabular-nums w-10">{time}</span>
+            <span className={`w-5 h-5 rounded-full flex items-center justify-center text-xs font-semibold shrink-0 ${isDone ? 'bg-emerald-100 text-emerald-700' : isCurrent ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-600'}`}>{i + 1}</span>
+            <span className="text-xs text-gray-500 tabular-nums w-10 shrink-0">{time}</span>
             <span className="text-sm text-gray-900 break-words min-w-0 flex-1">{v.patient.name}</span>
           </li>
         );
@@ -75,8 +111,8 @@ export function RightHandPanel() {
   const visits = state.todayVisits;
   const current = visits.find(v => v.state === 'in_progress');
   const next = visits.find(v => v.state === 'scheduled' || v.state === 'confirmed');
-  // Auto-collapse below `lg` breakpoint (1024px). Manual toggle works at any width;
-  // resizing across the threshold also updates state.
+
+  // Auto-collapse below `lg` breakpoint (1024px).
   const [collapsed, setCollapsed] = useState(() =>
     typeof window !== 'undefined' && window.innerWidth < 1024
   );
@@ -85,6 +121,43 @@ export function RightHandPanel() {
     const handler = (e: MediaQueryListEvent) => setCollapsed(e.matches);
     mq.addEventListener('change', handler);
     return () => mq.removeEventListener('change', handler);
+  }, []);
+
+  // Resizable width.
+  const [width, setWidth] = useState(DEFAULT_WIDTH);
+  const draggingRef = useRef(false);
+  const startMouseXRef = useRef(0);
+  const startWidthRef = useRef(DEFAULT_WIDTH);
+
+  const onMouseDown = useCallback((e: React.MouseEvent) => {
+    draggingRef.current = true;
+    startMouseXRef.current = e.clientX;
+    startWidthRef.current = width;
+    document.body.style.userSelect = 'none';
+    document.body.style.cursor = 'col-resize';
+  }, [width]);
+
+  useEffect(() => {
+    const onMove = (e: MouseEvent) => {
+      if (!draggingRef.current) return;
+      // RHS panel — dragging LEFT increases width (the handle is on the panel's LEFT edge).
+      const delta = startMouseXRef.current - e.clientX;
+      const next = Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, startWidthRef.current + delta));
+      setWidth(next);
+    };
+    const onUp = () => {
+      if (draggingRef.current) {
+        draggingRef.current = false;
+        document.body.style.userSelect = '';
+        document.body.style.cursor = '';
+      }
+    };
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+    return () => {
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
+    };
   }, []);
 
   if (collapsed) {
@@ -106,26 +179,38 @@ export function RightHandPanel() {
   }
 
   return (
-    <aside className="w-80 shrink-0 p-6 border-l border-gray-200 bg-white space-y-6 overflow-auto relative">
-      <button
-        onClick={() => setCollapsed(true)}
-        className="absolute top-3 right-3 p-1.5 hover:bg-gray-100 rounded-lg text-gray-500"
-        title="Collapse panel"
-        aria-label="Collapse panel"
-      >
-        <PanelRightClose className="w-4 h-4" />
-      </button>
-      <div>
-        <p className="text-xs uppercase tracking-wide text-gray-400 font-semibold mb-3">Next Up</p>
-        <NextUp next={next} current={current} />
-      </div>
-      <div>
-        <p className="text-xs uppercase tracking-wide text-gray-400 font-semibold mb-3">Route Preview</p>
-        <MockRouteMap />
-      </div>
-      <div>
-        <p className="text-xs uppercase tracking-wide text-gray-400 font-semibold mb-3">Today's Visits ({visits.length})</p>
-        <VisitsSummary visits={visits} currentId={current?.id} />
+    <aside
+      className="shrink-0 border-l border-gray-200 bg-white relative flex"
+      style={{ width: `${width}px` }}
+    >
+      {/* Drag handle on the LEFT edge of the panel */}
+      <div
+        onMouseDown={onMouseDown}
+        className="w-1 hover:w-1.5 hover:bg-blue-300 cursor-col-resize transition-all bg-transparent shrink-0"
+        title="Drag to resize"
+        aria-label="Resize panel"
+      />
+      <div className="flex-1 p-6 space-y-6 overflow-auto relative min-w-0">
+        <button
+          onClick={() => setCollapsed(true)}
+          className="absolute top-3 right-3 p-1.5 hover:bg-gray-100 rounded-lg text-gray-500"
+          title="Collapse panel"
+          aria-label="Collapse panel"
+        >
+          <PanelRightClose className="w-4 h-4" />
+        </button>
+        <div>
+          <p className="text-xs uppercase tracking-wide text-gray-400 font-semibold mb-3">Next Up</p>
+          <NextUp next={next} current={current} />
+        </div>
+        <div>
+          <p className="text-xs uppercase tracking-wide text-gray-400 font-semibold mb-3">Route Preview</p>
+          <MockRouteMap />
+        </div>
+        <div>
+          <p className="text-xs uppercase tracking-wide text-gray-400 font-semibold mb-3">Today's Visits ({visits.length})</p>
+          <VisitsSummary visits={visits} currentId={current?.id} />
+        </div>
       </div>
     </aside>
   );

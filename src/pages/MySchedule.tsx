@@ -19,9 +19,13 @@ import { useIsMobile } from '@/viewport/ViewportContext';
 export default function MySchedule() {
   const { state } = useSchedule();
   const isMobile = useIsMobile();
-  const confirmed = state.todayVisits;
-  const closed = confirmed.filter(v => v.state === 'completed');
-  const needsDocs = confirmed.filter(v => v.state === 'completed_no_docs');
+  // Confirmed Schedule shows only "in-flight" visits — once a visit hits completed_no_docs
+  // or completed, it leaves the timeline and only appears in its downstream section.
+  const confirmed = state.todayVisits.filter(
+    v => v.state !== 'completed' && v.state !== 'completed_no_docs' && v.state !== 'missed' && v.state !== 'canceled'
+  );
+  const closed = state.todayVisits.filter(v => v.state === 'completed');
+  const needsDocs = state.todayVisits.filter(v => v.state === 'completed_no_docs');
 
   return (
     <div className="flex h-full">

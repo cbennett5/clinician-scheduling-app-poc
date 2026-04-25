@@ -1,7 +1,7 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { ExternalLink } from 'lucide-react';
 
-type Flow = 'complete-docs' | 'qa-review';
+type Flow = 'complete-docs' | 'qa-review' | 'open-visit';
 
 const COPY: Record<Flow, { title: string; subtitle: string; body: string }> = {
   'complete-docs': {
@@ -13,6 +13,11 @@ const COPY: Record<Flow, { title: string; subtitle: string; body: string }> = {
     title: 'Review & Fix QA Rejection',
     subtitle: 'This flow lives in the existing Charting app',
     body: "In the real product, tapping this would deep-link the clinician into the QA-rejection review screen that the Charting team has already built. That flow surfaces the rejected items, the QA reviewer's comments, and lets the clinician update and resubmit. It's intentionally out of scope for this scheduling-portal POC — we just hand off to it.",
+  },
+  'open-visit': {
+    title: 'Open Visit in Charting',
+    subtitle: 'This flow lives in the existing Charting app',
+    body: "In the real product, tapping this would deep-link the clinician into the full visit screen that the Charting team has already built — patient chart, vitals, assessment forms, voice scribe, the works. It's intentionally out of scope for this scheduling-portal POC — we just hand off to it.",
   },
 };
 
