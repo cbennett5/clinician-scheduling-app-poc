@@ -350,6 +350,7 @@ function DayPopover({ iso, events, anchorSide, onClose, onGoToDay }: PopoverProp
 }
 
 // ─── Day-detail Bottom Sheet (mobile) ────────────────────────────────────────
+// Uses `absolute` positioning so it stays inside the phone-frame overlay.
 
 interface BottomSheetProps {
   iso: string;
@@ -371,14 +372,14 @@ function DayBottomSheet({ iso, events, onClose, onGoToDay }: BottomSheetProps) {
 
   return (
     <>
-      {/* Backdrop */}
+      {/* Backdrop — absolute so it stays inside the overlay */}
       <div
-        className="fixed inset-0 bg-black/30 z-[105]"
+        className="absolute inset-0 bg-black/30 z-[105]"
         onClick={onClose}
       />
 
-      {/* Sheet */}
-      <div className="fixed inset-x-0 bottom-0 rounded-t-2xl bg-white shadow-2xl border-t border-gray-200 max-h-[70vh] overflow-y-auto z-[110]">
+      {/* Sheet — absolute bottom so it's contained in the phone frame */}
+      <div className="absolute inset-x-0 bottom-0 rounded-t-2xl bg-white shadow-2xl border-t border-gray-200 max-h-[70%] overflow-y-auto z-[110]">
         {/* Drag handle */}
         <div className="mx-auto w-8 h-1 bg-gray-300 rounded-full mt-2 mb-2" />
 
@@ -445,7 +446,7 @@ function DayBottomSheet({ iso, events, onClose, onGoToDay }: BottomSheetProps) {
         </div>
 
         {/* Footer */}
-        <div className="px-4 py-4 border-t border-gray-100 safe-area-bottom">
+        <div className="px-4 py-4 border-t border-gray-100">
           <button
             className="w-full text-sm font-medium text-blue-600 hover:text-blue-700 py-2 text-center"
             onClick={() => onGoToDay(iso)}
@@ -522,9 +523,9 @@ function CalendarCell({
     ? 'text-gray-400'
     : 'text-gray-700';
 
-  // Mobile: smaller cell height and tighter padding
+  // Mobile: larger touch target (72px min) per spec; desktop: 110px
   const sizeClass = isMobile
-    ? 'h-[68px] p-1'
+    ? 'min-h-[72px] p-1'
     : 'h-[110px] p-1.5';
 
   return (
@@ -538,8 +539,8 @@ function CalendarCell({
         onClick={onClick}
         onDoubleClick={onDoubleClick}
       >
-        {/* Date number */}
-        <span className={`block text-[11px] font-medium mb-0.5 ${dateNumClass}`}>
+        {/* Date number — slightly larger on mobile for tappability */}
+        <span className={`block ${isMobile ? 'text-sm' : 'text-[11px]'} font-medium mb-0.5 ${dateNumClass}`}>
           {dayNum}
         </span>
 
@@ -756,6 +757,167 @@ function PatientSearchResults({ query, visitsByDate, onRowClick }: PatientSearch
   );
 }
 
+// ─── Shared calendar body (used by both mobile overlay and desktop dialog) ────
+
+interface CalendarBodyProps {
+  viewYear: number;
+  viewMonth: number;
+  cells: string[];
+  selectedISO: string | null;
+  popoverISO: string | null;
+  searchQuery: string;
+  isSearching: boolean;
+  isMobile: boolean;
+  weeklySchedule: ReturnType<typeof useSchedule>['state']['weeklySchedule'];
+  scheduleExceptions: ScheduleException[];
+  visitsByDate: Record<string, Visit[]>;
+  totals: MonthlyTotals;
+  onCellClick: (iso: string, events: CellEvent[]) => void;
+  onCellDoubleClick: (iso: string) => void;
+  onPopoverClose: () => void;
+  onGoToDay: (iso: string) => void;
+  getPopoverSide: (idx: number) => 'right' | 'left';
+  popoverEvents: CellEvent[];
+}
+
+function CalendarBody({
+  viewYear,
+  viewMonth,
+  cells,
+  selectedISO,
+  popoverISO,
+  searchQuery,
+  isSearching,
+  isMobile,
+  weeklySchedule,
+  scheduleExceptions,
+  visitsByDate,
+  totals,
+  onCellClick,
+  onCellDoubleClick,
+  onPopoverClose,
+  onGoToDay,
+  getPopoverSide,
+  popoverEvents,
+}: CalendarBodyProps) {
+  return (
+    <>
+      {/* ── Calendar grid OR Search results ──────────────────────────────── */}
+      {isSearching ? (
+        <div className={`overflow-y-auto ${isMobile ? 'flex-1 px-3 py-2' : 'max-h-[520px]'} pr-0.5`}>
+          <PatientSearchResults
+            query={searchQuery}
+            visitsByDate={visitsByDate}
+            onRowClick={onGoToDay}
+          />
+        </div>
+      ) : (
+        <div className={isMobile ? 'flex flex-col flex-1 px-2' : ''}>
+          {/* ── Weekday header ─────────────────────────────────────────────── */}
+          <div className="grid grid-cols-7 gap-1 mb-1">
+            {(isMobile ? WEEKDAY_LABELS_SHORT : WEEKDAY_LABELS).map((label, i) => (
+              <div
+                key={i}
+                className="text-[10px] font-semibold uppercase tracking-wide text-gray-400 text-center py-1"
+              >
+                {label}
+              </div>
+            ))}
+          </div>
+
+          {/* ── Calendar grid ──────────────────────────────────────────────── */}
+          <div className={`grid grid-cols-7 ${isMobile ? 'gap-0.5 flex-1' : 'gap-1'}`}>
+            {cells.map((iso, idx) => {
+              const events = buildCellEvents(
+                iso,
+                visitsByDate[iso] ?? [],
+                scheduleExceptions
+              );
+              const dayKey = dayKeyFromDate(iso);
+              const isDayOff = !weeklySchedule[dayKey as keyof typeof weeklySchedule]?.enabled;
+              const hasModifiedHours = scheduleExceptions.some(
+                ex => ex.type === 'modified_hours' && iso >= ex.startDate && iso <= (ex.endDate ?? ex.startDate)
+              );
+              const hasException = scheduleExceptions.some(ex => {
+                if (ex.type === 'stop') return false;
+                return iso >= ex.startDate && iso <= (ex.endDate ?? ex.startDate);
+              });
+              return (
+                <CalendarCell
+                  key={iso}
+                  iso={iso}
+                  currentMonth={viewMonth}
+                  isSelected={selectedISO === iso}
+                  isToday={iso === TODAY_ISO}
+                  isDayOff={isDayOff}
+                  hasModifiedHours={hasModifiedHours}
+                  hasException={hasException}
+                  events={events}
+                  isMobile={isMobile}
+                  onClick={() => onCellClick(iso, events)}
+                  onDoubleClick={() => onCellDoubleClick(iso)}
+                  showPopover={popoverISO === iso}
+                  popoverSide={getPopoverSide(idx)}
+                  onPopoverClose={onPopoverClose}
+                  onGoToDay={onGoToDay}
+                />
+              );
+            })}
+          </div>
+
+          {/* Mobile bottom sheet — rendered inside the overlay (absolute positioned) */}
+          {isMobile && popoverISO && popoverEvents.length > 0 && (
+            <DayBottomSheet
+              iso={popoverISO}
+              events={popoverEvents}
+              onClose={onPopoverClose}
+              onGoToDay={onGoToDay}
+            />
+          )}
+        </div>
+      )}
+
+      {/* ── Footer (desktop only — mobile footer is separate sticky bar) ─── */}
+      {!isMobile && (
+        <div className="mt-4 pt-4 border-t border-gray-100 gap-3 flex flex-col md:flex-row md:items-center md:justify-between md:flex-wrap">
+          {/* Legend */}
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <LegendSwatch color="bg-sky-100 border-l-2 border-sky-400">Patient Visit</LegendSwatch>
+            <LegendSwatch color="bg-amber-100 border-l-2 border-amber-400">Stop / Custom</LegendSwatch>
+            <LegendSwatch color="bg-gray-100 border-l-2 border-gray-400">Exception (PTO, Sick…)</LegendSwatch>
+            <div className="flex items-center gap-1.5">
+              <div className="w-3 h-3 rounded-sm shrink-0 border-2 border-blue-500 bg-white" />
+              <span className="text-[11px] text-gray-600">Today</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <div className="w-3 h-3 rounded-sm shrink-0 bg-blue-600" />
+              <span className="text-[11px] text-gray-600">Selected</span>
+            </div>
+          </div>
+
+          {/* Monthly Totals — hidden during patient search */}
+          {!isSearching && (
+            <div className="flex items-center gap-3 bg-gray-50 rounded-xl px-4 py-2">
+              <div className="text-[10px] uppercase tracking-wide text-gray-500 font-semibold border-r border-gray-300 pr-3">
+                {formatMonthYear(viewYear, viewMonth)}<br />totals
+              </div>
+              <div className="text-center">
+                <div className="text-[10px] uppercase tracking-wide text-gray-400 font-semibold">Drive Time</div>
+                <div className="text-sm font-bold text-gray-800 mt-0.5">{formatMinutes(totals.driveMinutes)}</div>
+              </div>
+              <div className="w-px h-8 bg-gray-200" />
+              <div className="text-center">
+                <div className="text-[10px] uppercase tracking-wide text-gray-400 font-semibold">Mileage</div>
+                <div className="text-sm font-bold text-gray-800 mt-0.5">{totals.driveMiles.toFixed(1)} mi</div>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+    </>
+  );
+}
+
 // ─── Main Modal Component ─────────────────────────────────────────────────────
 
 interface MonthCalendarModalProps {
@@ -866,19 +1028,158 @@ export function MonthCalendarModal({ open, onOpenChange, initialDate }: MonthCal
       )
     : [];
 
-  // Mobile: full-screen dialog classes; desktop: standard centered modal
-  const dialogContentClass = isMobile
-    ? 'max-w-none w-screen h-screen rounded-none p-3 inset-0 translate-x-0 translate-y-0 left-0 top-0 overflow-y-auto flex flex-col'
-    : 'max-w-[960px] w-[calc(100vw-2rem)] p-6';
+  // ── Shared header content ────────────────────────────────────────────────────
+  // (used by both mobile inline overlay and desktop dialog)
 
+  const MobileHeader = (
+    <div className="sticky top-0 z-10 bg-white border-b border-gray-100 px-3 pt-3 pb-2 shrink-0">
+      {/* Row 1: prev / month name / next + Today + close X */}
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-0.5">
+          <button
+            onClick={prevMonth}
+            className="p-2 rounded-lg hover:bg-gray-100 active:bg-gray-200 transition-colors"
+            aria-label="Previous month"
+          >
+            <ChevronLeft className="w-4 h-4 text-gray-600" />
+          </button>
+          <span className="text-sm font-semibold text-gray-900 min-w-[130px] text-center">
+            {formatMonthYear(viewYear, viewMonth)}
+          </span>
+          <button
+            onClick={nextMonth}
+            className="p-2 rounded-lg hover:bg-gray-100 active:bg-gray-200 transition-colors"
+            aria-label="Next month"
+          >
+            <ChevronRight className="w-4 h-4 text-gray-600" />
+          </button>
+        </div>
+        <div className="flex items-center gap-1">
+          <button
+            onClick={goToToday}
+            className="text-xs font-medium text-blue-600 hover:text-blue-700 px-2 py-1 rounded-md hover:bg-blue-50 transition-colors"
+          >
+            Today
+          </button>
+          <button
+            onClick={() => onOpenChange(false)}
+            className="p-2 rounded-lg hover:bg-gray-100 active:bg-gray-200 transition-colors"
+            aria-label="Close calendar"
+          >
+            <X className="w-4 h-4 text-gray-600" />
+          </button>
+        </div>
+      </div>
+
+      {/* Row 2: full-width search input */}
+      <div className="relative mt-2">
+        <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
+        <input
+          type="text"
+          value={searchQuery}
+          onChange={e => setSearchQuery(e.target.value)}
+          placeholder="Search patient name…"
+          className="w-full pl-9 pr-8 py-2 text-sm rounded-lg border border-gray-200 bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-300"
+        />
+        {searchQuery && (
+          <button
+            onClick={() => setSearchQuery('')}
+            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+            aria-label="Clear search"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        )}
+      </div>
+    </div>
+  );
+
+  const MobileFooter = (
+    <div className="sticky bottom-0 z-10 bg-white border-t border-gray-100 px-3 py-3 shrink-0">
+      {/* Monthly Totals card — only when not searching */}
+      {!isSearching && (
+        <div className="bg-gray-50 rounded-xl px-4 py-2.5 mb-2.5">
+          <div className="text-center text-[10px] uppercase tracking-wide text-gray-500 font-semibold mb-1">
+            {formatMonthYear(viewYear, viewMonth)} totals
+          </div>
+          <div className="flex items-center justify-around">
+            <div className="text-center">
+              <div className="text-[10px] uppercase tracking-wide text-gray-400 font-semibold">Drive Time</div>
+              <div className="text-base font-bold text-gray-800 mt-0.5">{formatMinutes(totals.driveMinutes)}</div>
+            </div>
+            <div className="w-px h-8 bg-gray-200" />
+            <div className="text-center">
+              <div className="text-[10px] uppercase tracking-wide text-gray-400 font-semibold">Mileage</div>
+              <div className="text-base font-bold text-gray-800 mt-0.5">{totals.driveMiles.toFixed(1)} mi</div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <button
+        onClick={() => onOpenChange(false)}
+        className="w-full text-sm font-semibold text-gray-700 hover:text-gray-900 bg-gray-100 hover:bg-gray-200 active:bg-gray-300 px-4 py-3 rounded-xl transition-colors"
+      >
+        Close
+      </button>
+    </div>
+  );
+
+  // ── Mobile path: inline absolute overlay inside the phone frame ──────────────
+  if (isMobile) {
+    if (!open) return null;
+
+    return (
+      <div className="absolute inset-0 z-50 bg-white flex flex-col overflow-hidden">
+        {MobileHeader}
+
+        {/* Scrollable middle section */}
+        <div className="flex-1 overflow-y-auto">
+          <CalendarBody
+            viewYear={viewYear}
+            viewMonth={viewMonth}
+            cells={cells}
+            selectedISO={selectedISO}
+            popoverISO={popoverISO}
+            searchQuery={searchQuery}
+            isSearching={isSearching}
+            isMobile={true}
+            weeklySchedule={state.weeklySchedule}
+            scheduleExceptions={state.scheduleExceptions}
+            visitsByDate={state.visitsByDate}
+            totals={totals}
+            onCellClick={handleCellClick}
+            onCellDoubleClick={handleGoToDay}
+            onPopoverClose={() => setPopoverISO(null)}
+            onGoToDay={handleGoToDay}
+            getPopoverSide={getPopoverSide}
+            popoverEvents={popoverEvents}
+          />
+        </div>
+
+        {MobileFooter}
+
+        {/* Bottom sheet rendered at overlay level so it sits above the grid */}
+        {popoverISO && popoverEvents.length > 0 && (
+          <DayBottomSheet
+            iso={popoverISO}
+            events={popoverEvents}
+            onClose={() => setPopoverISO(null)}
+            onGoToDay={handleGoToDay}
+          />
+        )}
+      </div>
+    );
+  }
+
+  // ── Desktop / tablet path: keep the existing Dialog/Portal render ────────────
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className={dialogContentClass}>
+      <DialogContent className="max-w-[960px] w-[calc(100vw-2rem)] p-6">
         <DialogTitle className="sr-only">Month Calendar</DialogTitle>
 
         {/* ── Header row ──────────────────────────────────────────────────── */}
-        <div className={isMobile ? 'mb-2' : 'mb-4'}>
-          {/* Month nav + Today button */}
+        <div className="mb-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-1">
               <button
@@ -888,7 +1189,7 @@ export function MonthCalendarModal({ open, onOpenChange, initialDate }: MonthCal
               >
                 <ChevronLeft className="w-4 h-4 text-gray-600" />
               </button>
-              <h2 className={`${isMobile ? 'text-base' : 'text-lg'} font-semibold text-gray-900 min-w-[140px] text-center`}>
+              <h2 className="text-lg font-semibold text-gray-900 min-w-[140px] text-center">
                 {formatMonthYear(viewYear, viewMonth)}
               </h2>
               <button
@@ -899,241 +1200,68 @@ export function MonthCalendarModal({ open, onOpenChange, initialDate }: MonthCal
                 <ChevronRight className="w-4 h-4 text-gray-600" />
               </button>
             </div>
-            {/* On desktop, search input sits inline to the right of Today */}
-            {!isMobile && (
-              <div className="flex items-center gap-3">
-                <div className="relative">
-                  <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400 pointer-events-none" />
-                  <input
-                    type="text"
-                    value={searchQuery}
-                    onChange={e => setSearchQuery(e.target.value)}
-                    placeholder="Search patient name…"
-                    className="pl-8 pr-7 py-1.5 text-sm rounded-lg border border-gray-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-300 w-52"
-                  />
-                  {searchQuery && (
-                    <button
-                      onClick={() => setSearchQuery('')}
-                      className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-                      aria-label="Clear search"
-                    >
-                      <X className="w-3.5 h-3.5" />
-                    </button>
-                  )}
-                </div>
-                <button
-                  onClick={goToToday}
-                  className="text-sm text-blue-600 font-medium hover:text-blue-700 hover:underline whitespace-nowrap"
-                >
-                  Today
-                </button>
+
+            {/* Desktop: search input + Today inline */}
+            <div className="flex items-center gap-3">
+              <div className="relative">
+                <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400 pointer-events-none" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={e => setSearchQuery(e.target.value)}
+                  placeholder="Search patient name…"
+                  className="pl-8 pr-7 py-1.5 text-sm rounded-lg border border-gray-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-300 w-52"
+                />
+                {searchQuery && (
+                  <button
+                    onClick={() => setSearchQuery('')}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                    aria-label="Clear search"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
               </div>
-            )}
-            {isMobile && (
               <button
                 onClick={goToToday}
-                className="text-sm text-blue-600 font-medium hover:text-blue-700 hover:underline"
+                className="text-sm text-blue-600 font-medium hover:text-blue-700 hover:underline whitespace-nowrap"
               >
                 Today
               </button>
-            )}
-          </div>
-
-          {/* Mobile: search input on its own row below */}
-          {isMobile && (
-            <div className="relative mt-2">
-              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={e => setSearchQuery(e.target.value)}
-                placeholder="Search patient name…"
-                className="w-full pl-9 pr-8 py-2 text-sm rounded-lg border border-gray-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-300"
-              />
-              {searchQuery && (
-                <button
-                  onClick={() => setSearchQuery('')}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-                  aria-label="Clear search"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              )}
             </div>
-          )}
+          </div>
         </div>
 
-        {/* ── Calendar grid OR Search results ──────────────────────────────── */}
-        {isSearching ? (
-          <div className={`overflow-y-auto ${isMobile ? 'flex-1' : 'max-h-[520px]'} pr-0.5`}>
-            <PatientSearchResults
-              query={searchQuery}
-              visitsByDate={state.visitsByDate}
-              onRowClick={handleGoToDay}
-            />
-          </div>
-        ) : (
-          <>
-            {/* ── Weekday header ─────────────────────────────────────────────── */}
-            <div className="grid grid-cols-7 gap-1 mb-1">
-              {(isMobile ? WEEKDAY_LABELS_SHORT : WEEKDAY_LABELS).map((label, i) => (
-                <div
-                  key={i}
-                  className="text-[10px] font-semibold uppercase tracking-wide text-gray-400 text-center py-1"
-                >
-                  {label}
-                </div>
-              ))}
-            </div>
+        {/* ── Calendar body (grid or search) + desktop footer ───────────── */}
+        <CalendarBody
+          viewYear={viewYear}
+          viewMonth={viewMonth}
+          cells={cells}
+          selectedISO={selectedISO}
+          popoverISO={popoverISO}
+          searchQuery={searchQuery}
+          isSearching={isSearching}
+          isMobile={false}
+          weeklySchedule={state.weeklySchedule}
+          scheduleExceptions={state.scheduleExceptions}
+          visitsByDate={state.visitsByDate}
+          totals={totals}
+          onCellClick={handleCellClick}
+          onCellDoubleClick={handleGoToDay}
+          onPopoverClose={() => setPopoverISO(null)}
+          onGoToDay={handleGoToDay}
+          getPopoverSide={getPopoverSide}
+          popoverEvents={popoverEvents}
+        />
 
-            {/* ── Calendar grid ──────────────────────────────────────────────── */}
-            <div className={`grid grid-cols-7 ${isMobile ? 'gap-0.5' : 'gap-1'} ${isMobile ? 'flex-1' : ''}`}>
-              {cells.map((iso, idx) => {
-                const events = buildCellEvents(
-                  iso,
-                  state.visitsByDate[iso] ?? [],
-                  state.scheduleExceptions
-                );
-                const dayKey = dayKeyFromDate(iso);
-                const isDayOff = !state.weeklySchedule[dayKey as keyof typeof state.weeklySchedule]?.enabled;
-                const hasModifiedHours = state.scheduleExceptions.some(
-                  ex => ex.type === 'modified_hours' && iso >= ex.startDate && iso <= (ex.endDate ?? ex.startDate)
-                );
-                const hasException = state.scheduleExceptions.some(ex => {
-                  if (ex.type === 'stop') return false;
-                  return iso >= ex.startDate && iso <= (ex.endDate ?? ex.startDate);
-                });
-                return (
-                  <CalendarCell
-                    key={iso}
-                    iso={iso}
-                    currentMonth={viewMonth}
-                    isSelected={selectedISO === iso}
-                    isToday={iso === TODAY_ISO}
-                    isDayOff={isDayOff}
-                    hasModifiedHours={hasModifiedHours}
-                    hasException={hasException}
-                    events={events}
-                    isMobile={isMobile}
-                    onClick={() => handleCellClick(iso, events)}
-                    onDoubleClick={() => handleGoToDay(iso)}
-                    showPopover={popoverISO === iso}
-                    popoverSide={getPopoverSide(idx)}
-                    onPopoverClose={() => setPopoverISO(null)}
-                    onGoToDay={handleGoToDay}
-                  />
-                );
-              })}
-            </div>
-
-            {/* ── Mobile Bottom Sheet (rendered at modal level) ───────────────── */}
-            {isMobile && popoverISO && popoverEvents.length > 0 && (
-              <DayBottomSheet
-                iso={popoverISO}
-                events={popoverEvents}
-                onClose={() => setPopoverISO(null)}
-                onGoToDay={handleGoToDay}
-              />
-            )}
-          </>
-        )}
-
-        {/* ── Footer ───────────────────────────────────────────────────────── */}
-        <div className={`
-          mt-4 pt-4 border-t border-gray-100 gap-3
-          flex flex-col md:flex-row md:items-center md:justify-between md:flex-wrap
-          ${isMobile ? 'flex-col' : ''}
-        `}>
-          {isMobile ? (
-            <>
-              {/* Mobile order: totals (only when not searching), legend, close */}
-              {!isSearching && (
-                <div className="bg-gray-50 rounded-xl px-4 py-3 w-full">
-                  <div className="text-center text-[10px] uppercase tracking-wide text-gray-500 font-semibold mb-1">
-                    {formatMonthYear(viewYear, viewMonth)} totals
-                  </div>
-                  <div className="flex items-center justify-around">
-                    <div className="text-center">
-                      <div className="text-[10px] uppercase tracking-wide text-gray-400 font-semibold">Drive Time</div>
-                      <div className="text-base font-bold text-gray-800 mt-0.5">{formatMinutes(totals.driveMinutes)}</div>
-                    </div>
-                    <div className="w-px h-8 bg-gray-200" />
-                    <div className="text-center">
-                      <div className="text-[10px] uppercase tracking-wide text-gray-400 font-semibold">Mileage</div>
-                      <div className="text-base font-bold text-gray-800 mt-0.5">{totals.driveMiles.toFixed(1)} mi</div>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* Legend */}
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                <LegendSwatch color="bg-sky-100 border-l-2 border-sky-400">Patient Visit</LegendSwatch>
-                <LegendSwatch color="bg-amber-100 border-l-2 border-amber-400">Stop / Custom</LegendSwatch>
-                <LegendSwatch color="bg-gray-100 border-l-2 border-gray-400">Exception</LegendSwatch>
-                <div className="flex items-center gap-1.5">
-                  <div className="w-3 h-3 rounded-sm shrink-0 border-2 border-blue-500 bg-white" />
-                  <span className="text-[11px] text-gray-600">Today</span>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <div className="w-3 h-3 rounded-sm shrink-0 bg-blue-600" />
-                  <span className="text-[11px] text-gray-600">Selected</span>
-                </div>
-              </div>
-
-              {/* Close button — full width */}
-              <button
-                onClick={() => onOpenChange(false)}
-                className="w-full text-sm font-medium text-gray-600 hover:text-gray-900 bg-gray-100 hover:bg-gray-200 px-4 py-3 rounded-lg transition-colors"
-              >
-                Close
-              </button>
-            </>
-          ) : (
-            <>
-              {/* Desktop order: legend, totals, close */}
-              {/* Legend */}
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                <LegendSwatch color="bg-sky-100 border-l-2 border-sky-400">Patient Visit</LegendSwatch>
-                <LegendSwatch color="bg-amber-100 border-l-2 border-amber-400">Stop / Custom</LegendSwatch>
-                <LegendSwatch color="bg-gray-100 border-l-2 border-gray-400">Exception (PTO, Sick…)</LegendSwatch>
-                <div className="flex items-center gap-1.5">
-                  <div className="w-3 h-3 rounded-sm shrink-0 border-2 border-blue-500 bg-white" />
-                  <span className="text-[11px] text-gray-600">Today</span>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <div className="w-3 h-3 rounded-sm shrink-0 bg-blue-600" />
-                  <span className="text-[11px] text-gray-600">Selected</span>
-                </div>
-              </div>
-
-              {/* Monthly Totals — hidden during patient search */}
-              {!isSearching && (
-                <div className="flex items-center gap-3 bg-gray-50 rounded-xl px-4 py-2">
-                  <div className="text-[10px] uppercase tracking-wide text-gray-500 font-semibold border-r border-gray-300 pr-3">
-                    {formatMonthYear(viewYear, viewMonth)}<br/>totals
-                  </div>
-                  <div className="text-center">
-                    <div className="text-[10px] uppercase tracking-wide text-gray-400 font-semibold">Drive Time</div>
-                    <div className="text-sm font-bold text-gray-800 mt-0.5">{formatMinutes(totals.driveMinutes)}</div>
-                  </div>
-                  <div className="w-px h-8 bg-gray-200" />
-                  <div className="text-center">
-                    <div className="text-[10px] uppercase tracking-wide text-gray-400 font-semibold">Mileage</div>
-                    <div className="text-sm font-bold text-gray-800 mt-0.5">{totals.driveMiles.toFixed(1)} mi</div>
-                  </div>
-                </div>
-              )}
-
-              {/* Close button */}
-              <button
-                onClick={() => onOpenChange(false)}
-                className="text-sm font-medium text-gray-600 hover:text-gray-900 bg-gray-100 hover:bg-gray-200 px-4 py-2 rounded-lg transition-colors"
-              >
-                Close
-              </button>
-            </>
-          )}
+        {/* Desktop close button (footer already renders inside CalendarBody for desktop) */}
+        <div className="flex justify-end mt-4 pt-2 border-t border-gray-100">
+          <button
+            onClick={() => onOpenChange(false)}
+            className="text-sm font-medium text-gray-600 hover:text-gray-900 bg-gray-100 hover:bg-gray-200 px-4 py-2 rounded-lg transition-colors"
+          >
+            Close
+          </button>
         </div>
       </DialogContent>
     </Dialog>

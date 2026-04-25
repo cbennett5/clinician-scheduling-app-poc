@@ -188,14 +188,16 @@ function VisitsSummary({ visits, currentId }: { visits: Visit[]; currentId?: str
         const indicatorClasses = isDone
           ? 'bg-emerald-100 text-emerald-700'
           : isMissedOrCanceled
-          ? 'bg-gray-200 text-gray-400 line-through'
+          ? 'bg-gray-200 text-gray-400'
           : isCurrent
           ? 'bg-blue-600 text-white ring-2 ring-blue-300 ring-offset-1'
           : 'bg-gray-100 text-gray-600';
 
         const nameClasses = isCurrent
           ? 'text-sm font-semibold text-blue-900 break-words min-w-0 flex-1'
-          : dimmed
+          : isDone
+          ? 'text-sm text-gray-400 break-words min-w-0 flex-1'
+          : isMissedOrCanceled
           ? 'text-sm text-gray-500 line-through break-words min-w-0 flex-1'
           : 'text-sm text-gray-900 break-words min-w-0 flex-1';
 
