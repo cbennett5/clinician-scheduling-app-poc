@@ -14,6 +14,7 @@ import { EditableDuration } from './EditableDuration';
 import { PatientDetailsPanel } from './PatientDetailsPanel';
 import { VisitOverflowMenu } from './VisitOverflowMenu';
 import { formatTimeOfDay } from '@/lib/formatTime';
+import { useViewport } from '@/viewport/ViewportContext';
 
 const MIN_WIDTH = 280;
 const MAX_WIDTH = 600;
@@ -189,6 +190,8 @@ function VisitsSummary({ visits, currentId }: { visits: Visit[]; currentId?: str
 
 export function RightHandPanel() {
   const { state } = useSchedule();
+  const { mode: viewportMode } = useViewport();
+  const isTablet = viewportMode === 'tablet';
   const visits = state.todayVisits;
   const current = visits.find(v => v.state === 'in_progress');
   const sortedByTime = [...visits].sort((a, b) => (a.startTime ?? '').localeCompare(b.startTime ?? ''));
@@ -271,12 +274,14 @@ export function RightHandPanel() {
         </button>
       ) : (
         <>
-          <div
-            onMouseDown={onMouseDown}
-            className="w-1 hover:w-1.5 hover:bg-blue-300 cursor-col-resize transition-all bg-transparent shrink-0"
-            title="Drag to resize · drag past min width to collapse"
-            aria-label="Resize panel"
-          />
+          {!isTablet && (
+            <div
+              onMouseDown={onMouseDown}
+              className="w-1 hover:w-1.5 hover:bg-blue-300 cursor-col-resize transition-all bg-transparent shrink-0"
+              title="Drag to resize · drag past min width to collapse"
+              aria-label="Resize panel"
+            />
+          )}
           <div className="flex-1 p-5 space-y-6 overflow-auto relative min-w-0">
             <button
               onClick={() => setCollapsed(true)}
