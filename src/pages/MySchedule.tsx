@@ -6,13 +6,15 @@ import { NeedsAttentionSection } from '@/components/schedule/NeedsAttentionSecti
 import { PullableFutureSection } from '@/components/schedule/PullableFutureSection';
 import { VisitsThatNeedDocsSection } from '@/components/schedule/VisitsThatNeedDocsSection';
 import { VisitsClosedSection } from '@/components/schedule/VisitsClosedSection';
+import { MissedVisitsSection } from '@/components/schedule/MissedVisitsSection';
+import { DeclinedRescheduledSection } from '@/components/schedule/DeclinedRescheduledSection';
 import { DriveTimeChip } from '@/components/schedule/DriveTimeChip';
 import { RightHandPanel } from '@/components/schedule/RightHandPanel';
 import { StartMyDayBanner } from '@/components/schedule/StartMyDayBanner';
 import { DidntEndYesterdayBanner } from '@/components/schedule/DidntEndYesterdayBanner';
 import { mockDriveTime } from '@/lib/driveTime';
 import { DayTotalsCard } from '@/components/schedule/DayTotalsCard';
-import { AlertTriangle, Clock, CheckCircle, ArrowLeftToLine, FileText, CheckSquare } from 'lucide-react';
+import { AlertTriangle, Clock, CheckCircle, ArrowLeftToLine, FileText, CheckSquare, XCircle, Archive } from 'lucide-react';
 import { useSchedule } from '@/state/scheduleStore';
 import { useIsMobile } from '@/viewport/ViewportContext';
 
@@ -26,6 +28,7 @@ export default function MySchedule() {
   );
   const closed = state.todayVisits.filter(v => v.state === 'completed');
   const needsDocs = state.todayVisits.filter(v => v.state === 'completed_no_docs');
+  const missed = state.todayVisits.filter(v => v.state === 'missed');
 
   return (
     <div className="flex h-full">
@@ -106,7 +109,32 @@ export default function MySchedule() {
             </SectionCard>
           )}
 
+          {missed.length > 0 && (
+            <SectionCard
+              title="Missed Visits"
+              count={missed.length}
+              tint="red"
+              icon={<XCircle className="w-5 h-5" />}
+            >
+              <MissedVisitsSection />
+            </SectionCard>
+          )}
+
           <DayTotalsCard />
+
+          {state.declinedRescheduledVisits.length > 0 && (
+            <div className="mt-4">
+              <SectionCard
+                title="Declined & Rescheduled (sent back to scheduler)"
+                count={state.declinedRescheduledVisits.length}
+                tint="neutral"
+                icon={<Archive className="w-5 h-5" />}
+                defaultOpen={false}
+              >
+                <DeclinedRescheduledSection />
+              </SectionCard>
+            </div>
+          )}
         </div>
       </div>
       {!isMobile && <RightHandPanel />}

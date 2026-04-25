@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useSchedule } from '@/state/scheduleStore';
 import { MockServiceAreaMap } from '@/components/shared/MockServiceAreaMap';
 import { ChartingHandoffModal } from '@/components/modals/ChartingHandoffModal';
+import { useIsMobile } from '@/viewport/ViewportContext';
 
 // ---------------------------------------------------------------------------
 // Mini map thumbnail (smaller variant for custom area cards)
@@ -46,13 +47,14 @@ interface CustomArea {
   active: boolean;
 }
 
-function CustomAreaCard({ area, onAction }: { area: CustomArea; onAction: () => void }) {
+function CustomAreaCard({ area, isMobile, onAction }: { area: CustomArea; isMobile: boolean; onAction: () => void }) {
   const handlePolygonAction = (_action: string) => {
     onAction();
   };
 
   return (
-    <div className="flex items-start gap-4 border border-gray-200 rounded-xl p-4">
+    <div className={`border border-gray-200 rounded-xl p-4 ${isMobile ? 'flex flex-col gap-3' : 'flex items-start gap-4'}`}>
+      {/* Mini-map: above content on mobile, left on desktop */}
       <MiniMapThumb />
       <div className="flex-1 min-w-0">
         <div className="flex items-start justify-between gap-2">
@@ -120,7 +122,7 @@ function ChangeAssignmentModal({ open, onOpenChange }: { open: boolean; onOpenCh
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" onClick={() => onOpenChange(false)}>
-      <div className="bg-white rounded-2xl shadow-xl p-6 max-w-md" onClick={e => e.stopPropagation()}>
+      <div className="bg-white rounded-2xl shadow-xl p-6 max-w-md w-full" onClick={e => e.stopPropagation()}>
         <h3 className="text-lg font-semibold text-gray-900">Pod assignment is admin-managed</h3>
         <p className="text-sm text-gray-700 mt-2">Pod assignment changes go through your admin/scheduler — it isn't self-service. Reach out to your scheduler to request a change.</p>
         <p className="text-xs text-gray-400 italic mt-3">POC mock — this notice is not part of the engineer-ready PRD.</p>
@@ -136,38 +138,53 @@ export default function ServiceAreaPage() {
   const [polygonOpen, setPolygonOpen] = useState(false);
   const [changeOpen, setChangeOpen] = useState(false);
   const { state } = useSchedule();
+  const isMobile = useIsMobile();
 
   const branch = state.branchId ?? 'South Branch';
   const pod = state.podId ?? 'South Pod 2';
 
   return (
-    <div className="max-w-3xl mx-auto p-6">
+    <div className={`max-w-3xl mx-auto ${isMobile ? 'p-3' : 'p-6'}`}>
       {/* Back link */}
       <Link to="/schedule" className="text-sm text-blue-600 hover:underline">
         ← Back to My Schedule
       </Link>
 
-      <h1 className="text-2xl font-semibold text-gray-900 mt-3">
+      <h1 className={`${isMobile ? 'text-xl' : 'text-2xl'} font-semibold text-gray-900 mt-3`}>
         Clinician Profile — Service Area
       </h1>
 
       {/* Current Assignment card */}
-      <div className="bg-white border border-gray-200 rounded-2xl mt-6 p-5">
-        <div className="flex items-start justify-between mb-4">
-          <div>
+      <div className={`bg-white border border-gray-200 rounded-2xl mt-6 ${isMobile ? 'p-3' : 'p-5'}`}>
+        {/* Card header: on mobile stack description + button vertically */}
+        {isMobile ? (
+          <div className="mb-4">
             <h2 className="text-base font-semibold text-gray-900">Current Assignment</h2>
             <p className="text-xs text-gray-500 mt-0.5">Your pod assignment determines your default service area.</p>
+            <button
+              onClick={() => setChangeOpen(true)}
+              className="mt-3 w-full bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg"
+            >
+              Change Assignment
+            </button>
           </div>
-          <button
-            onClick={() => setChangeOpen(true)}
-            className="bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg flex-shrink-0"
-          >
-            Change Assignment
-          </button>
-        </div>
+        ) : (
+          <div className="flex items-start justify-between mb-4">
+            <div>
+              <h2 className="text-base font-semibold text-gray-900">Current Assignment</h2>
+              <p className="text-xs text-gray-500 mt-0.5">Your pod assignment determines your default service area.</p>
+            </div>
+            <button
+              onClick={() => setChangeOpen(true)}
+              className="bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg flex-shrink-0"
+            >
+              Change Assignment
+            </button>
+          </div>
+        )}
 
-        {/* Read-only fields */}
-        <div className="grid grid-cols-2 gap-4 mb-4">
+        {/* Read-only fields: single column on mobile, 2-col on desktop */}
+        <div className={`grid ${isMobile ? 'grid-cols-1' : 'grid-cols-2'} gap-4 mb-4`}>
           <div>
             <p className="text-xs text-gray-500 mb-1">Branch</p>
             <div className="bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-800 font-medium">
@@ -182,8 +199,10 @@ export default function ServiceAreaPage() {
           </div>
         </div>
 
-        {/* Map */}
-        <MockServiceAreaMap branch={branch} pod={pod} />
+        {/* Map — max-width 100% to avoid overflow on narrow viewports */}
+        <div className="w-full max-w-full overflow-hidden">
+          <MockServiceAreaMap branch={branch} pod={pod} />
+        </div>
 
         {/* Info callout */}
         <div className="mt-4 bg-blue-50 border border-blue-200 rounded-xl px-4 py-3 text-sm text-blue-800">
@@ -194,7 +213,7 @@ export default function ServiceAreaPage() {
       </div>
 
       {/* Custom Service Areas card */}
-      <div className="bg-white border border-gray-200 rounded-2xl mt-5 p-5">
+      <div className={`bg-white border border-gray-200 rounded-2xl mt-5 ${isMobile ? 'p-3' : 'p-5'}`}>
         <h2 className="text-base font-semibold text-gray-900">Custom Service Areas</h2>
         <p className="text-xs text-gray-500 mt-1 mb-4">
           Additional polygons you cover beyond your pod's default boundary.
@@ -202,13 +221,18 @@ export default function ServiceAreaPage() {
 
         <div className="space-y-3">
           {CUSTOM_AREAS.map(area => (
-            <CustomAreaCard key={area.name} area={area} onAction={() => setPolygonOpen(true)} />
+            <CustomAreaCard
+              key={area.name}
+              area={area}
+              isMobile={isMobile}
+              onAction={() => setPolygonOpen(true)}
+            />
           ))}
         </div>
 
         <button
           onClick={() => setPolygonOpen(true)}
-          className="mt-4 text-sm text-blue-600 hover:text-blue-700 font-medium border border-blue-200 rounded-lg px-4 py-2 hover:bg-blue-50"
+          className={`mt-4 text-sm text-blue-600 hover:text-blue-700 font-medium border border-blue-200 rounded-lg px-4 py-2 hover:bg-blue-50 ${isMobile ? 'w-full' : ''}`}
         >
           + Add Service Area
         </button>

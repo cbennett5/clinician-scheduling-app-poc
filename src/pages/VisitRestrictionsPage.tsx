@@ -9,6 +9,7 @@ import {
   DialogTitle,
   DialogFooter,
 } from '@/components/ui/dialog';
+import { useIsMobile } from '@/viewport/ViewportContext';
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -168,7 +169,7 @@ function RestrictionDialog({ open, onOpenChange, initial, onSave }: RestrictionD
 }
 
 // ---------------------------------------------------------------------------
-// Restriction row
+// Restriction row — desktop horizontal flex
 // ---------------------------------------------------------------------------
 
 interface RestrictionRowProps {
@@ -255,6 +256,85 @@ function RestrictionRow({ restriction, onToggle, onEdit, onDelete }: Restriction
 }
 
 // ---------------------------------------------------------------------------
+// Restriction card — mobile stacked layout
+// ---------------------------------------------------------------------------
+
+function RestrictionCard({ restriction, onToggle, onEdit, onDelete }: RestrictionRowProps) {
+  const [confirmDelete, setConfirmDelete] = useState(false);
+
+  const handleDelete = () => {
+    if (confirmDelete) {
+      onDelete();
+      setConfirmDelete(false);
+    } else {
+      setConfirmDelete(true);
+    }
+  };
+
+  return (
+    <div className="border border-gray-200 rounded-xl px-3 py-3 text-sm space-y-2">
+      {/* Header: visit type as title */}
+      <p className="font-semibold text-gray-900 text-sm">{restriction.visitType}</p>
+
+      {/* Pills row: scope + max + active */}
+      <div className="flex items-center gap-2 flex-wrap">
+        <span className={`text-xs font-medium px-2.5 py-1 rounded-full ${
+          restriction.scope === 'daily'
+            ? 'bg-orange-100 text-orange-700'
+            : 'bg-purple-100 text-purple-700'
+        }`}>
+          {restriction.scope === 'daily' ? 'Daily' : 'Weekly'}
+        </span>
+        <span className="text-xs font-medium bg-gray-100 text-gray-700 px-2.5 py-1 rounded-full">
+          Max {restriction.maxCount}
+        </span>
+        {/* Active toggle */}
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={onToggle}
+            className={`w-8 h-4 rounded-full relative transition-colors ${
+              restriction.active ? 'bg-green-500' : 'bg-gray-300'
+            }`}
+            aria-label={restriction.active ? 'Deactivate' : 'Activate'}
+          >
+            <div
+              className={`absolute top-0.5 w-3 h-3 rounded-full bg-white shadow transition-transform ${
+                restriction.active ? 'translate-x-4' : 'translate-x-0.5'
+              }`}
+            />
+          </button>
+          <span className={`text-xs font-medium ${restriction.active ? 'text-green-700' : 'text-gray-400'}`}>
+            {restriction.active ? 'Active' : 'Inactive'}
+          </span>
+        </div>
+      </div>
+
+      {/* Notes */}
+      {restriction.notes && (
+        <p className="text-gray-400 text-xs">{restriction.notes}</p>
+      )}
+
+      {/* Action buttons at bottom */}
+      <div className="flex items-center gap-3 pt-2 border-t border-gray-100">
+        <button
+          onClick={onEdit}
+          className="text-xs text-blue-500 hover:underline font-medium"
+        >
+          Edit
+        </button>
+        <button
+          onClick={handleDelete}
+          className={`text-xs hover:underline font-medium ${confirmDelete ? 'text-red-600 font-semibold' : 'text-red-400'}`}
+        >
+          {confirmDelete ? 'Confirm delete?' : 'Delete'}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
 // Page
 // ---------------------------------------------------------------------------
 
@@ -262,6 +342,7 @@ export default function VisitRestrictionsPage() {
   const { state, dispatch } = useSchedule();
   const [addOpen, setAddOpen] = useState(false);
   const [editingRestriction, setEditingRestriction] = useState<VisitRestriction | null>(null);
+  const isMobile = useIsMobile();
 
   const handleAdd = (r: VisitRestriction) => {
     dispatch({ type: 'ADD_VISIT_RESTRICTION', restriction: r });
@@ -280,13 +361,13 @@ export default function VisitRestrictionsPage() {
   };
 
   return (
-    <div className="max-w-3xl mx-auto p-6">
+    <div className={`max-w-3xl mx-auto ${isMobile ? 'p-3' : 'p-6'}`}>
       {/* Back link */}
       <Link to="/schedule" className="text-sm text-blue-600 hover:underline">
         ← Back to My Schedule
       </Link>
 
-      <h1 className="text-2xl font-semibold text-gray-900 mt-3">
+      <h1 className={`${isMobile ? 'text-xl' : 'text-2xl'} font-semibold text-gray-900 mt-3`}>
         Clinician Profile — Visit Restrictions
       </h1>
       <p className="text-sm text-gray-500 mt-1">
@@ -301,28 +382,38 @@ export default function VisitRestrictionsPage() {
       </div>
 
       {/* Restrictions card */}
-      <div className="bg-white border border-gray-200 rounded-2xl mt-5 p-5">
+      <div className={`bg-white border border-gray-200 rounded-2xl mt-5 ${isMobile ? 'p-3' : 'p-5'}`}>
         {state.visitRestrictions.length === 0 ? (
           <p className="text-sm text-gray-400 italic py-4 text-center">
             No restrictions configured. Add one below.
           </p>
         ) : (
           <div className="space-y-2">
-            {state.visitRestrictions.map(r => (
-              <RestrictionRow
-                key={r.id}
-                restriction={r}
-                onToggle={() => handleToggle(r)}
-                onEdit={() => setEditingRestriction(r)}
-                onDelete={() => handleDelete(r.id)}
-              />
-            ))}
+            {state.visitRestrictions.map(r =>
+              isMobile ? (
+                <RestrictionCard
+                  key={r.id}
+                  restriction={r}
+                  onToggle={() => handleToggle(r)}
+                  onEdit={() => setEditingRestriction(r)}
+                  onDelete={() => handleDelete(r.id)}
+                />
+              ) : (
+                <RestrictionRow
+                  key={r.id}
+                  restriction={r}
+                  onToggle={() => handleToggle(r)}
+                  onEdit={() => setEditingRestriction(r)}
+                  onDelete={() => handleDelete(r.id)}
+                />
+              )
+            )}
           </div>
         )}
 
         <button
           onClick={() => setAddOpen(true)}
-          className="mt-4 text-sm text-blue-600 hover:text-blue-700 font-medium border border-blue-200 rounded-lg px-4 py-2 hover:bg-blue-50"
+          className={`mt-4 text-sm text-blue-600 hover:text-blue-700 font-medium border border-blue-200 rounded-lg px-4 py-2 hover:bg-blue-50 ${isMobile ? 'w-full' : ''}`}
         >
           + Add Restriction
         </button>

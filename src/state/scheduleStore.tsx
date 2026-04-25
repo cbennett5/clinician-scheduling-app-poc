@@ -65,6 +65,8 @@ export interface ScheduleState {
   pullableFutureVisits: Visit[];
   needsAttentionVisits: Visit[];
   qaRejectionVisits: Visit[];
+  /** Visits that were declined or had reschedule requested — kept as a record for the bottom-of-page archive. */
+  declinedRescheduledVisits: Visit[];
   clinicianFirstName: string;
   /** Visit id that was just moved by REORDER_VISIT — used to flash a brief animation on the card. */
   recentlyReorderedVisitId?: string;
@@ -130,6 +132,7 @@ export const initialState: ScheduleState = {
   pullableFutureVisits,
   needsAttentionVisits,
   qaRejectionVisits,
+  declinedRescheduledVisits: [],
   clinicianFirstName: 'Sarah',
   employmentType: 'full_time',
   weeklySchedule: defaultWeeklySchedule,
@@ -293,20 +296,26 @@ export const scheduleReducer = (state: ScheduleState, action: ScheduleAction): S
         },
       });
     }
-    case 'DECLINE_VISIT':
+    case 'DECLINE_VISIT': {
+      const v = state.unconfirmedVisits.find(x => x.id === action.visitId);
+      if (!v) return state;
+      const archived: Visit = { ...v, declineReason: action.reason, declineNotes: action.notes };
       return {
         ...state,
-        unconfirmedVisits: state.unconfirmedVisits.filter(v => v.id !== action.visitId),
+        unconfirmedVisits: state.unconfirmedVisits.filter(x => x.id !== action.visitId),
+        declinedRescheduledVisits: [archived, ...state.declinedRescheduledVisits],
       };
-    case 'RESCHEDULE_VISIT':
-      // Reschedule is a "send back to scheduler" action — remove from the unconfirmed list
-      // (just like Decline). The reason/notes are recorded on the visit record for audit/HCHB sync.
+    }
+    case 'RESCHEDULE_VISIT': {
+      const v = state.unconfirmedVisits.find(x => x.id === action.visitId);
+      if (!v) return state;
+      const archived: Visit = { ...v, rescheduleReason: action.reason, rescheduleNotes: action.notes };
       return {
-        ...updateVisit(state, action.visitId, v => ({
-          ...v, rescheduleReason: action.reason, rescheduleNotes: action.notes,
-        })),
-        unconfirmedVisits: state.unconfirmedVisits.filter(v => v.id !== action.visitId),
+        ...state,
+        unconfirmedVisits: state.unconfirmedVisits.filter(x => x.id !== action.visitId),
+        declinedRescheduledVisits: [archived, ...state.declinedRescheduledVisits],
       };
+    }
     case 'SET_TIME':
       return updateVisit(state, action.visitId, v => ({
         ...v, startTime: action.startTime, endTime: action.endTime,
