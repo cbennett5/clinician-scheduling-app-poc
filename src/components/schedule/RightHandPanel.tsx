@@ -21,6 +21,7 @@ const DEFAULT_WIDTH = 360;
 
 function NextUp({ next, current, prev }: { next?: Visit; current?: Visit; prev?: Visit }) {
   const { dispatch } = useSchedule();
+  const [detailsOpen, setDetailsOpen] = useState(false);
   if (!next) return <div className="text-sm text-gray-500">No upcoming visits.</div>;
   const time = formatTimeOfDay(next.startTime);
 
@@ -145,10 +146,23 @@ function NextUp({ next, current, prev }: { next?: Visit; current?: Visit; prev?:
         <VisitNotes visitId={next.id} notes={next.notes} />
       </div>
 
-      {/* Full patient details — expanded by default in RHS */}
+      {/* Full patient details — collapsed by default; clinician opens when needed */}
       <div>
-        <p className="text-[10px] uppercase tracking-widest text-gray-400 font-semibold mb-1.5">Patient Details</p>
-        <PatientDetailsPanel patient={next.patient} />
+        <button
+          onClick={() => setDetailsOpen(o => !o)}
+          className="w-full flex items-center justify-between text-[10px] uppercase tracking-widest text-gray-400 font-semibold hover:text-gray-600 transition-colors"
+          aria-expanded={detailsOpen}
+        >
+          <span>Patient Details</span>
+          <span className="text-xs normal-case tracking-normal text-blue-600 font-medium">
+            {detailsOpen ? 'Hide ▲' : 'Show ▼'}
+          </span>
+        </button>
+        {detailsOpen && (
+          <div className="mt-2">
+            <PatientDetailsPanel patient={next.patient} />
+          </div>
+        )}
       </div>
     </div>
   );
